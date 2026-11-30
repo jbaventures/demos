@@ -714,3 +714,29 @@ html:not(.js) [data-rev]{opacity:1;transform:none;clip-path:none}
 ::placeholder{color:#A2A8AE;opacity:1}
 /* r13: briefing form anchor */
 #briefing form{scroll-margin-top:104px}
+
+/* Global presence map and list, from the owner's artwork, 30 Nov 2026 */
+.map.dark{margin:56px 0 0;border:1px solid rgba(255,255,255,.08)}
+.map.dark img{width:100%;height:auto;display:block}
+.map.dark+p{margin-top:28px}
+.gp{margin-top:56px;background:#14161C;border:1px solid rgba(255,255,255,.08);padding:36px 24px 16px}
+@media(min-width:768px){.gp{padding:56px 56px 32px}}
+.gp>.eyebrow{margin:0 0 28px;color:var(--amber)}
+.gps{border-top:1px solid rgba(255,255,255,.12);padding:36px 0 40px}
+.gps h3{margin:0;font-size:1.75rem;font-weight:700;display:flex;align-items:center;gap:14px;color:#F6F6F4}
+.gk{width:20px;height:20px;border-radius:50%;background:#fff;display:block;flex:none}
+.gk.now{background:var(--amber);box-shadow:0 0 0 3px #fff}
+.gk.off{width:26px;height:26px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314161C' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M5 11.5 12 6l7 5.5V18H5z'/%3E%3C/svg%3E") center/16px no-repeat}
+.gsub{margin:8px 0 24px;color:#9BA2AA;font-size:.9375rem}
+.gp ul{list-style:none;margin:0;padding:0}
+.gp li{position:relative;padding-left:20px;line-height:1.25;margin:0 0 .7em;color:#E4E7EA;break-inside:avoid}
+.gp li::before{content:"";position:absolute;left:0;top:.42em;width:8px;height:8px;border-radius:50%;background:#fff}
+.gline{display:flex;flex-wrap:wrap;gap:12px 72px}
+.gline li{font-weight:700;margin:0}
+.gline.now li::before{background:var(--amber);box-shadow:0 0 0 2px #fff}
+.gline li span{display:block;font-weight:600;font-size:.6875rem;letter-spacing:.18em;text-transform:uppercase;color:#9BA2AA;margin:0 0 10px -20px}
+.gline.now li::before{top:auto;bottom:.36em}
+.gpgs{display:grid;grid-template-columns:1fr;gap:28px 40px}
+@media(min-width:560px){.gpgs{grid-template-columns:repeat(2,1fr)}.gpg.wide ul{columns:2;column-gap:40px}.gpg.wide{grid-column:span 2}}
+@media(min-width:1100px){.gpgs{grid-template-columns:repeat(4,1fr)}.gpg.wide{grid-column:2/span 2;grid-row:1/span 2}.gpg:nth-child(1){grid-column:1;grid-row:1}.gpg:nth-child(2){grid-column:1;grid-row:2}.gpg:nth-child(4){grid-column:4;grid-row:1}.gpg:nth-child(5){grid-column:4;grid-row:2}}
+.gpg h4{margin:0 0 16px;font-size:.6875rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#9BA2AA}
