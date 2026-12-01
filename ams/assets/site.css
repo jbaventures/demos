@@ -740,3 +740,22 @@ html:not(.js) [data-rev]{opacity:1;transform:none;clip-path:none}
 @media(min-width:560px){.gpgs{grid-template-columns:repeat(2,1fr)}.gpg.wide ul{columns:2;column-gap:40px}.gpg.wide{grid-column:span 2}}
 @media(min-width:1100px){.gpgs{grid-template-columns:repeat(4,1fr)}.gpg.wide{grid-column:2/span 2;grid-row:1/span 2}.gpg:nth-child(1){grid-column:1;grid-row:1}.gpg:nth-child(2){grid-column:1;grid-row:2}.gpg:nth-child(4){grid-column:4;grid-row:1}.gpg:nth-child(5){grid-column:4;grid-row:2}}
 .gpg h4{margin:0 0 16px;font-size:.6875rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#9BA2AA}
+
+/* Supplier registration page and consent banner, 1 Dec 2026 */
+.sec.sup{padding-top:168px}
+.sec.sup .crumb{margin:0}
+.sec.sup form{align-self:start}
+.ck{position:fixed;left:0;right:0;bottom:0;z-index:900;background:#14161C;border-top:2px solid var(--amber);box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+.ck[hidden]{display:none}
+.ckin{max-width:1280px;margin:0 auto;padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
+.ckin p{margin:0;max-width:70ch;font-size:.9375rem;line-height:1.5;color:#E4E7EA}
+.ckin p a{color:var(--amber)}
+.ckb{display:flex;gap:12px;flex:none}
+.ckb .btn,.ckb .btn-ghost{min-width:112px;justify-content:center;cursor:pointer}
+.cklink{all:unset;cursor:pointer;color:inherit;text-decoration:underline;font:inherit}
+.cklink:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.ckb button{font:inherit;font-size:.875rem;font-weight:700;padding:12px 22px;border:1px solid var(--amber);cursor:pointer;line-height:1.2}
+.ckb #ckno{background:transparent;color:#F6F6F4;border-color:rgba(255,255,255,.55)}
+.ckb #ckno:hover{border-color:#fff}
+.ckb #ckyes{background:var(--amber);color:#08090B}
+.ckb button:focus-visible{outline:2px solid #fff;outline-offset:3px}

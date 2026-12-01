@@ -216,3 +216,20 @@
   var tl=function(){Array.prototype.forEach.call(document.querySelectorAll(".tl .tn"),function(t){if(window.innerWidth<1000){t.setAttribute("tabindex","-1")}else{t.removeAttribute("tabindex")}})};
   tl(); window.addEventListener("resize",tl);
 })();
+
+/* Analytics consent, 1 Dec 2026. Nothing loads unless the page carries #consent (owner tag id set at build) and the visitor accepts. */
+(function(){
+  var box=document.getElementById("consent"); if(!box) return;
+  var KEY="ws-consent", id=box.getAttribute("data-tag"), loaded=false;
+  var get=function(){try{return localStorage.getItem(KEY)}catch(e){return null}};
+  var set=function(v){try{localStorage.setItem(KEY,v)}catch(e){}};
+  var load=function(){
+    if(loaded||!id) return; loaded=true;
+    window.dataLayer=window.dataLayer||[]; window.dataLayer.push({"gtm.start":new Date().getTime(),event:"gtm.js"});
+    var s=document.createElement("script"); s.async=true; s.src="https://www.googletagmanager.com/gtm.js?id="+encodeURIComponent(id); document.head.appendChild(s);
+  };
+  var v=get(); if(v==="yes"){load()} else if(v!=="no"){box.hidden=false}
+  document.getElementById("ckyes").addEventListener("click",function(){set("yes");box.hidden=true;load()});
+  document.getElementById("ckno").addEventListener("click",function(){set("no");box.hidden=true});
+  var o=document.getElementById("ckopen"); if(o) o.addEventListener("click",function(){box.hidden=false;document.getElementById("ckno").focus()});
+})();
