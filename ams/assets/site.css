@@ -813,3 +813,11 @@ div.xc{cursor:default}
 .fxs .stats{display:grid;grid-template-columns:1fr 1fr;margin-top:0}
 .fxs .stats .stat{padding:28px 24px}
 .fxw{justify-self:center;width:100%;margin-inline:auto}
+/* FASTRAX discipline tiles: not links, so no hover; equal heights; text never clipped */
+.xg.two{align-items:stretch;margin-top:0}
+div.xc{height:100%;box-sizing:border-box;transition:none}
+div.xc:hover{border-color:var(--line)}
+div.xc:hover .tp{background:var(--amber)}
+div.xc .tp{display:flex;align-items:center;min-height:84px;padding:18px 28px;box-sizing:border-box}
+div.xc .nm{margin-top:0;font-size:1.25rem}
+div.xc .ln{padding:22px 28px 28px}
