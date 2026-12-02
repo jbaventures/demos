@@ -821,3 +821,7 @@ div.xc:hover .tp{background:var(--amber)}
 div.xc .tp{display:flex;align-items:center;min-height:84px;padding:18px 28px;box-sizing:border-box}
 div.xc .nm{margin-top:0;font-size:1.25rem}
 div.xc .ln{padding:22px 28px 28px}
+/* FASTRAX discipline tiles: all four the same size, all four amber headers the same size */
+.xg.two{grid-auto-rows:1fr}
+div.xc .tp{height:104px;min-height:104px}
+div.xc .nm{font-size:1.25rem;line-height:1.15}
