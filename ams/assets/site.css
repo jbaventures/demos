@@ -759,3 +759,57 @@ html:not(.js) [data-rev]{opacity:1;transform:none;clip-path:none}
 .ckb #ckno:hover{border-color:#fff}
 .ckb #ckyes{background:var(--amber);color:#08090B}
 .ckb button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* ===== Owner review round 2, 2 Dec 2026 ===== */
+/* section labels and tile labels larger */
+.eyebrow{font-size:1.125rem;letter-spacing:.14em}
+@media(max-width:699px){.eyebrow{font-size:.9375rem}}
+.cell .r{font-size:.875rem;letter-spacing:.18em}
+.pc .lab{font-size:.8125rem;letter-spacing:.18em;opacity:.8}
+.xc .n{font-size:.8125rem}
+/* labels on light bands: black text, amber rule */
+.pb .eyebrow,.lite .eyebrow{color:#08090B}
+/* section numbers: clearer outline, kept clear of the heading */
+.chapter{-webkit-text-stroke:1.5px rgba(246,246,244,.2);z-index:0}
+.lite .chapter,.pb .chapter{-webkit-text-stroke:1.5px rgba(8,9,11,.22)}
+.sec-head .h2,.sec-head .lead,.sec-head .eyebrow{position:relative;z-index:1}
+@media(min-width:900px){.sec-head .h2{max-width:min(100%,calc(100% - 300px))}.sec-head .h2.wide{max-width:min(100%,calc(100% - 300px))}.split .sec-head .h2{max-width:100%}}
+/* audience points */
+.pts{margin:26px 0 0}
+.pts dt{font-weight:700;color:var(--paper);font-size:1.0625rem;padding-top:18px;border-top:1px solid var(--line-2)}
+.pts dt:first-child{border-top:0;padding-top:0}
+.pts dd{margin:6px 0 18px;color:#C7CBCE;font-size:.9375rem;line-height:1.5}
+.pts dd:last-child{margin-bottom:0}
+/* delivery scope blocks and case study */
+.scope{margin-top:56px}
+.scope+.cells{margin-top:22px}
+.scope+.cells .cell h3{margin-top:0;font-size:1.1875rem}
+.cells.c4 .cell h3{font-size:1.1875rem}
+.cell:not(:has(.r)) h3{margin-top:0}
+.case .prose .lead{color:var(--paper)}
+.cell p a{color:var(--amber)}
+/* timeline: years alternate above and below the line on wide screens */
+@media(min-width:1000px){
+  .js .tl{margin-top:56px}
+  .js .tl::before{bottom:auto;top:50%;margin-top:-1.5px}
+  .js .tl li{height:112px}
+  .js .tl li::before{bottom:auto;top:50%;margin-top:-8.5px}
+  .js .tl .tn{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;height:100%;padding:0;box-sizing:border-box}
+  .js .tl li:nth-child(even) .tn{justify-content:flex-end}
+}
+/* FASTRAX page */
+.xg.two{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:620px){.xg.two{grid-template-columns:1fr 1fr}}
+div.xc{cursor:default}
+.fxw{margin:48px auto 0;max-width:640px;text-align:center}
+.fxw svg{width:100%;height:auto;display:block;font-family:inherit}
+.fxw .q{fill:#F6F6F4;font-size:15px;font-weight:700;text-anchor:middle}
+.fxw .c1{fill:#F6F6F4;font-size:26px;font-weight:700;text-anchor:middle;letter-spacing:.01em}
+.fxw .c2{fill:#9BA2AA;font-size:9.5px;font-weight:700;text-anchor:middle;letter-spacing:.22em}
+.fxw .rg{fill:#F9B800;font-size:11.5px;font-weight:700;letter-spacing:.24em;text-anchor:middle}
+.fxw figcaption{margin-top:28px;color:var(--amber);font-weight:700;text-transform:uppercase;font-size:var(--h3);line-height:1.15;letter-spacing:-.01em}
+.hero.phero h1 br{display:block}
+.split .sec-head .chapter{display:none}
+.fxs .stats{display:grid;grid-template-columns:1fr 1fr;margin-top:0}
+.fxs .stats .stat{padding:28px 24px}
+.fxw{justify-self:center;width:100%;margin-inline:auto}
