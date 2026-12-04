@@ -175,8 +175,7 @@
     for(var i=0;i<lis.length;i++){lis[i].classList.remove("on");lis[i].querySelector(".tn").setAttribute("aria-pressed","false");}
     li.classList.add("on"); li.querySelector(".tn").setAttribute("aria-pressed","true");
     p.querySelector(".yr").textContent=li.querySelector(".yr").textContent;
-    p.querySelector(".pl").textContent=li.querySelector(".pl").textContent;
-    p.querySelector(".tx").textContent=li.querySelector(".tx").textContent;
+    p.querySelector(".tx").innerHTML=li.querySelector(".tx").innerHTML;
   }
   function sync(){ p.hidden=!wide.matches; }
   for(var i=0;i<lis.length;i++){(function(li){
@@ -232,4 +231,18 @@
   document.getElementById("ckyes").addEventListener("click",function(){set("yes");box.hidden=true;load()});
   document.getElementById("ckno").addEventListener("click",function(){set("no");box.hidden=true});
   var o=document.getElementById("ckopen"); if(o) o.addEventListener("click",function(){box.hidden=false;document.getElementById("ckno").focus()});
+})();
+
+/* Video: nothing is requested from the video host until the visitor presses play */
+(function(){
+  Array.prototype.forEach.call(document.querySelectorAll(".vid[data-yt]"),function(v){
+    var b=v.querySelector("button"); if(!b) return;
+    b.addEventListener("click",function(){
+      var f=document.createElement("iframe");
+      f.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(v.getAttribute("data-yt"))+"?autoplay=1&rel=0";
+      f.title=v.getAttribute("data-title")||"Video"; f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen=true;
+      f.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
+      v.innerHTML=""; v.appendChild(f); v.classList.add("on");
+    });
+  });
 })();
