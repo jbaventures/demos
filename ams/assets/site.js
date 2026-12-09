@@ -224,8 +224,18 @@
   var set=function(v){try{localStorage.setItem(KEY,v)}catch(e){}};
   var load=function(){
     if(loaded||!id) return; loaded=true;
-    window.dataLayer=window.dataLayer||[]; window.dataLayer.push({"gtm.start":new Date().getTime(),event:"gtm.js"});
-    var s=document.createElement("script"); s.async=true; s.src="https://www.googletagmanager.com/gtm.js?id="+encodeURIComponent(id); document.head.appendChild(s);
+    window.dataLayer=window.dataLayer||[];
+    var s=document.createElement("script"); s.async=true;
+    if(id.indexOf("G-")===0){
+      /* Google Analytics 4 measurement id */
+      window.gtag=function(){window.dataLayer.push(arguments)}; window.gtag("js",new Date()); window.gtag("config",id,{anonymize_ip:true});
+      s.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(id);
+    } else {
+      /* tag container id */
+      window.dataLayer.push({"gtm.start":new Date().getTime(),event:"gtm.js"});
+      s.src="https://www.googletagmanager.com/gtm.js?id="+encodeURIComponent(id);
+    }
+    document.head.appendChild(s);
   };
   var v=get(); if(v==="yes"){load()} else if(v!=="no"){box.hidden=false}
   document.getElementById("ckyes").addEventListener("click",function(){set("yes");box.hidden=true;load()});
