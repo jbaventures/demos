@@ -139,7 +139,7 @@ h1{font-size:clamp(46px,6.9vw,128px);line-height:1.06;letter-spacing:-.034em;max
 .grp .fan ol{columns:1;margin:0;border:0}.fan li:last-child{border-bottom:0}.fan h2{font-size:clamp(38px,4.7vw,80px);line-height:.98;letter-spacing:-.03em;max-width:7em}
 .fan h2,.fan .more{position:relative}
 .tie{align-items:center}.end h2{font-size:clamp(46px,6.9vw,124px);line-height:1.04;letter-spacing:-.034em}
-.tie .ct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px;margin-top:56px}.k2{height:min(760px,54vw);margin:calc(var(--gap)*-.4) 0 calc(var(--gap)*-1)}.tie .ct>*{align-self:baseline}#knot2{-webkit-mask:linear-gradient(#000 62%,transparent 98%);mask:linear-gradient(#000 62%,transparent 98%);width:100%;height:100%;display:block}
+.tie .ct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px;margin-top:56px}.k2{height:min(560px,38vw)}.tie .ct>*{align-self:baseline}#knot2{width:100%;height:100%;display:block}
 .nogl canvas{display:none}.photo.nogl{background-size:cover}.nogl.k2,.photo.nogl::before{background:url(../img/knot-still.webp) center/contain no-repeat}.photo.nogl::before{content:'';position:absolute;z-index:1;right:6%;top:4%;width:44%;height:72%}
 @media(min-width:861px) and (max-width:1250px){.photo .wrap p{max-width:19em}.photo .cap{max-width:27ch}}
 @media(max-width:860px){
@@ -148,7 +148,7 @@ h1{font-size:clamp(46px,6.9vw,128px);line-height:1.06;letter-spacing:-.034em;max
  h1{font-size:clamp(46px,14vw,92px)}.svc{padding-left:52px}
  .fan{grid-template-columns:minmax(0,1fr)}.fan ol{margin-top:36px!important;padding-left:58px}
  .photo.nogl::before{left:12%;right:12%;width:auto;height:min(80vw,44svh)}
- .tie .ct{grid-template-columns:1fr;margin-top:36px}.k2{height:104vw;margin:0 0 calc(var(--gap)*-1)}
+ .tie .ct{grid-template-columns:1fr;margin-top:36px}.k2{height:74vw}
 }
 </style></head><body>
 <a class="skip" href="#main">Прескокнете до содржината</a>
@@ -220,7 +220,7 @@ function track(n){const c=(a,b,d,e,t)=>.5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-
  return o}
 const VS=`#version 300 es
 precision highp float;precision highp sampler2D;
-in vec2 a;in vec4 seat,rnd;uniform sampler2D T;uniform vec2 R,C;uniform float K,P,time,loose,W,LN,M;uniform vec2 rot;uniform vec4 ph;
+in vec2 a;in vec4 seat,rnd;uniform sampler2D T;uniform vec2 R,C;uniform float K,P,time,loose,W,LN,M,TL;uniform vec2 rot;uniform vec4 ph;
 out vec4 col;const float S=.3;const vec3 INK=vec3(.898,.667,.110);
 vec4 tr(float u){u=fract(u)*1024.;int i=int(u);return mix(texelFetch(T,ivec2(i,0),0),texelFetch(T,ivec2((i+1)%1024,0),0),fract(u));}
 vec3 spin(vec3 p){float cy=cos(rot.x),sy=sin(rot.x),cx=cos(rot.y),sx=sin(rot.y);p=vec3(p.x*cy+p.z*sy,p.y,p.z*cy-p.x*sy);return vec3(p.x,p.y*cx-p.z*sx,p.z*cx+p.y*sx);}
@@ -230,7 +230,7 @@ vec3 at(float t,out vec3 n,out float o){if(t>=S)return loop((t-S)/(1.-S),n,o);
  float q=t/S;vec3 e=loop(0.,n,o);float dir=rnd.w>.5?1.:-1.;vec2 b=ph.xy+seat.xy*ph.zw;
  vec2 p3=e.xy,p2=p3+vec2(dir*46.,64.)*K,p1=vec2(mix(b.x,C.x,.35),mix(b.y,p3.y,.62));float m=1.-q;
  vec2 p=m*m*m*b+3.*m*m*q*p1+3.*m*q*q*p2+q*q*q*p3;p.x+=sin(q*5.+rnd.z*20.+time*1.1)*q*m*(18.+60.*loose)*K;o=0.;return vec3(p,mix(30.,e.z,q));}
-void main(){float D=.55,h=clamp(P*(1.+D)-rnd.z*D,0.,1.),t=min(a.x,h);if(M>.5){h=clamp(P*(1.+D)-.5*D,0.,1.);t=max(S,min(a.x,h));}vec3 n,n2;float o,o2;
+void main(){float D=.55,h=clamp(P*(1.+D)-rnd.z*D,0.,1.),t=max(min(a.x,h),S*clamp((1.-TL)*1.5-rnd.z*.5,0.,1.));if(M>.5){h=clamp(P*(1.+D)-.5*D,0.,1.);t=max(S,min(a.x,h));}vec3 n,n2;float o,o2;
  vec3 p=at(t,n,o),q=at(min(t+.004,1.004),n2,o2);vec2 d=q.xy-p.xy;d=length(d)>1e-4?normalize(d):vec2(0,1);
  float g=smoothstep(0.,S,t),w=mix(1.2,W,smoothstep(S*.55,S,t));
  if(M>.5){w=K*38.;p.z-=7.;}p.xy+=vec2(-d.y,d.x)*a.y*w*.5;gl_Position=vec4(p.x/R.x*2.-1.,1.-p.y/R.y*2.,-p.z/220.,1.);
@@ -241,7 +241,7 @@ precision mediump float;in vec4 col;out vec4 f;void main(){f=col;}`;
 class Knot{constructor(cv,opt){this.cv=cv;this.o=opt;const g=this.g=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true});if(!g)return;
  const sh=(t,s)=>{const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(x));return x},p=this.p=g.createProgram();
  g.attachShader(p,sh(g.VERTEX_SHADER,VS));g.attachShader(p,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(p);g.useProgram(p);
- this.u=n=>g.getUniformLocation(p,n);const small=innerWidth<861,seg=this.seg=small?170:270,N=this.N=2000;
+ this.u=n=>g.getUniformLocation(p,n);const small=innerWidth<861,seg=this.seg=small?240:270,N=this.N=2000;
  const a=new Float32Array((seg+1)*4);for(let i=0;i<=seg;i++)a.set([i/seg,-1,i/seg,1],i*4);
  let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,I=new Float32Array(N*8);
  for(let i=0;i<N;i++){const s=opt.seat(r),k=opt.kind(i);I.set([s[0],s[1],k,0,k>1?.98:r(),k>1?.12:r(),k>1?1:r(),i%2],i*8)}
@@ -249,10 +249,10 @@ class Knot{constructor(cv,opt){this.cv=cv;this.o=opt;const g=this.g=cv.getContex
  buf(a,()=>at('a',2,8,0,0));buf(I,()=>{at('seat',4,32,0,1);at('rnd',4,32,16,1)});
  g.bindTexture(g.TEXTURE_2D,g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGBA32F,1024,1,0,g.RGBA,g.FLOAT,track(1024));g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.NEAREST);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.NEAREST);
  g.enable(g.DEPTH_TEST);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.clearColor(0,0,0,0);
- this.P=REST?1:0;this.loose=REST?0:1;this.rx=this.ry=this.tx=this.ty=0;this.ok=true}
+ this.P=REST?1:0;this.loose=REST?0:1;this.tail=0;this.rx=this.ry=this.tx=this.ty=0;this.ok=true}
  draw(ms=0){const g=this.g,c=this.cv,w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w)return;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
  g.viewport(0,0,c.width,c.height);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);const L=this.o.place(w,h),u=this.u;
- g.uniform2f(u('R'),w,h);g.uniform2f(u('C'),L.x,L.y);g.uniform1f(u('K'),L.k);g.uniform1f(u('P'),this.P);g.uniform1f(u('time'),ms/1000);g.uniform1f(u('loose'),this.loose);const n=L.k>1.1?11:L.k>.75?8:6;g.uniform1f(u('LN'),n);g.uniform1f(u('W'),L.k*29/n*.62);g.uniform2f(u('rot'),this.rx,this.ry);g.uniform4f(u('ph'),...L.ph);
+ g.uniform2f(u('R'),w,h);g.uniform2f(u('C'),L.x,L.y);g.uniform1f(u('K'),L.k);g.uniform1f(u('P'),this.P);g.uniform1f(u('time'),ms/1000);g.uniform1f(u('loose'),this.loose);g.uniform1f(u('TL'),this.tail);const n=L.k>1.1?11:L.k>.75?8:6;g.uniform1f(u('LN'),n);g.uniform1f(u('W'),L.k*29/n*.62);g.uniform2f(u('rot'),this.rx,this.ry);g.uniform4f(u('ph'),...L.ph);
  // two invisible bands go into the depth buffer first: they cut a clean gap where one strand passes under another
  g.uniform1f(u('M'),1);g.colorMask(false,false,false,false);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,(this.seg+1)*2,2);
  g.uniform1f(u('M'),0);g.colorMask(true,true,true,true);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,(this.seg+1)*2,this.N)}}
@@ -261,15 +261,15 @@ const hero=document.querySelector('.photo'),hc=document.getElementById('knot'),p
 const cover=(w,h)=>{const m=phone(),[iw,ih]=m?[1540,1285]:[2422,1615],s=Math.max(w/iw,h/ih),px=.5,py=m?.6:.62;const W=iw*s,H=ih*s;const ox=(w-W)*px,oy=(h-H)*py;return m?[ox-760*s,oy-330*s,2422*s,1615*s]:[ox,oy,W,H]};
 function start(cv,o){try{const k=new Knot(cv,o);if(k.ok)return k}catch(e){console.warn(e)}cv.parentElement.classList.add('nogl');return null}
 const K1=start(hc,{kind:()=>0,seat:r=>{for(;;){const x=r(),y=.52+r()*.44,top=.53+x*.2;if(y>top)return[x,y]}},
- place:(w,h)=>phone()?{x:w*.5,y:h*.36,k:Math.min(w/480,h/560),ph:cover(w,h)}:{x:w*(w>1100?.7:.72),y:h*.36,k:Math.min(h/455,w/860),ph:cover(w,h)}});
+ place:(w,h)=>phone()?{x:w*.5,y:h*.47,k:Math.min(w/430,h/400),ph:cover(w,h)}:{x:w*(w>1100?.7:.72),y:h*.47,k:Math.min(h/430,w/860),ph:cover(w,h)}});
 if(K1){let t0,raf=0,vis=true;const ease=x=>1-(1-x)**2.2;
- const f=ms=>{raf=0;if(!vis)return;t0??=ms;const q=Math.min(1,(ms-t0)/4600);if(!REST){K1.P=ease(q);K1.loose=(1-q)**1.6}
+ const f=ms=>{raf=0;if(!vis)return;t0??=ms;const q=Math.min(1,(ms-t0)/4900);if(!REST){const a=Math.min(1,q/.78),b=Math.max(0,(q-.62)/.38);K1.P=ease(a);K1.loose=(1-a)**1.6;K1.tail=1-b*b*(3-2*b)}
   K1.rx+=(K1.tx-K1.rx)*.07;K1.ry+=(K1.ty-K1.ry)*.07;K1.draw(ms);if(q<1||Math.abs(K1.tx-K1.rx)+Math.abs(K1.ty-K1.ry)>.002)go()};
  const go=()=>{raf||=requestAnimationFrame(f)};
  new IntersectionObserver(e=>{vis=e[0].isIntersecting;if(vis)go()}).observe(hero);addEventListener('resize',go);
  if(!REST&&matchMedia('(hover:hover)').matches)hero.addEventListener('pointermove',e=>{const b=hero.getBoundingClientRect();K1.tx=((e.clientX-b.left)/b.width-.6)*.7;K1.ty=((e.clientY-b.top)/b.height-.4)*-.4;go()});go()}
 // Close: the last thread is the visitor's
-const ec=document.getElementById('knot2'),K2=start(ec,{kind:()=>0,seat:r=>[r(),1.05+r()*.1],place:(w,h)=>({x:w*.5,y:h*.42,k:Math.min(w/400,h/430),ph:[w*.2,0,w*.6,h]})});
+const ec=document.getElementById('knot2'),K2=start(ec,{kind:()=>0,seat:r=>[r(),1.05+r()*.1],place:(w,h)=>({x:w*.5,y:h*.51,k:Math.min(w/370,h/290),ph:[w*.2,0,w*.6,h]})});
 // The thread through the page
 const NS='http://www.w3.org/2000/svg',lines=[];
 function svg(host,ds,w){host.querySelector(':scope>svg.th')?.remove();const s=document.createElementNS(NS,'svg');s.classList.add('th');s.setAttribute('aria-hidden','true');ds.forEach(d=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('pathLength','1');p.style.strokeWidth=w;s.append(p)});host.prepend(s);return[...s.children]}
