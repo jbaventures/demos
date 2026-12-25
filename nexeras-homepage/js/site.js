@@ -1,120 +1,90 @@
-// Nexeras showcase: scroll, the 3D scenes, the agent, and the smaller things.
-// The website sketch lives in sketch.js, the CRM and ERP sample in system.js.
-import { sketch } from './sketch.js';
-import { system } from './system.js';
+// Nexeras showcase. The pages and how they slide: glide.js. The opening: hero.js. The four figures: rooms.js.
+// The website sketch: sketch.js. The CRM and ERP sample: system.js.
+import { glide } from './glide.js?8e780893';
+import { sketch } from './sketch.js?8e780893';
+import { system } from './system.js?8e780893';
 
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, params = new URLSearchParams(location.search);
-const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ease = x => x * x * (3 - 2 * x);
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ease = x => x * x * (3 - 2 * x), step = (a, b, x) => ease(clamp((x - a) / (b - a)));
 const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
 
 // ---------- the visitor's company, shared by the three demonstrations ----------
-const company = new EventTarget(); Object.assign(company, { name: 'Dritare', town: 'Tetovo', trade: 'restaurant', own: false });
+const company = new EventTarget(); Object.assign(company, { name: 'Dritare', town: 'Skopje', trade: 'restaurant', own: false });
 company.set = o => { Object.assign(company, o); company.dispatchEvent(new Event('change')); };
-company.addEventListener('change', () => $$('[data-name]').forEach(e => { e.textContent = company.own ? company.name : 'your company'; }));
-
-// ---------- places on the page, measured once and again when the layout changes ----------
-const el = { nav: $('#nav'), hero: $('#top'), agent: $('#agents'), path: $('#what'), sites: $('#websites'), sys: $('#systems'), how: $('#how'), prod: $('#products'), who: $('#about'), book: $('#book') };
-const at = {}; let H = innerHeight, W = innerWidth, y = scrollY, tones = [], steps = [], acts = $$('.act'), actRects = [];
-function measure() {
-  H = innerHeight; W = innerWidth; y = scrollY; const top = e => e.getBoundingClientRect().top + y;
-  for (const k in el) at[k] = k === 'nav' ? 0 : top(el[k]);
-  at.hero = 0; tones = $$('main section').map(s => [s === el.hero ? 0 : top(s), s.classList.contains('paper'), s === el.path || s === el.book]).sort((a, b) => a[0] - b[0]);
-  steps = $$('#long li').map(e => [e, top(e)]); at.slips = top($('#slips')); at.scr = top($('#scr')); at.names = top($('#names'));
-  const pin = $('.pin').getBoundingClientRect().left, r = document.createRange();
-  actRects = acts.map(a => [a.firstElementChild, a.lastElementChild].map(e => { r.selectNodeContents(e); const x = pin + e.offsetLeft; return [x, e.offsetTop, x + r.getBoundingClientRect().width, e.offsetTop + e.offsetHeight]; }));
-}
-
-// ---------- scroll ----------
-let lastY = scrollY, up = false;
-function onScroll() {
-  y = scrollY; const d = y - lastY; if (Math.abs(d) > 6) { up = d < 0; lastY = y; }
-  let tone = tones[0]; for (const t of tones) if (t[0] <= y + 34) tone = t;
-  el.nav.classList.toggle('on-paper', !!tone && tone[1]); el.nav.classList.toggle('up', y > H * .5 && !up && !el.nav.contains(document.activeElement)); el.nav.classList.toggle('back', y > H * .5 && !(tone && tone[2]));
-  for (const [e, t] of steps) if (Math.abs(t - y - H * .6) < H * 1.4) e.style.setProperty('--f', calm ? 1 : clamp((y + H * .90 - t) / (H * .40)).toFixed(3));
-  const near = t => y + H > t - 200 && y < t + H * 1.6;
-  if (near(at.slips)) $('#slips').style.setProperty('--p', calm ? 1 : ease(clamp((y + H * .98 - at.slips) / (H * .55))).toFixed(4));
-  if (near(at.scr)) $('#scr').style.setProperty('--p', calm ? 1 : ease(clamp((y + H - at.scr) / (H * .78))).toFixed(4));
-  if (near(at.names) && !calm) { const k = 1 - ease(clamp((y + H - at.names) / (H * .85))), n = $$('.nm'); n[0].style.transform = `translate3d(${-26 * k}vw,0,0)`; n[1].style.transform = `translate3d(${26 * k}vw,0,0)`; }
-  wake();
-}
-addEventListener('scroll', onScroll, { passive: true });
-let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { measure(); three.world && three.fit(); onScroll(); }, 120); });
-new ResizeObserver(() => { clearTimeout(rs); rs = setTimeout(() => { measure(); onScroll(); }, 120); }).observe($('#main'));
-// a phone may widen the page for a moment while it loads: follow the canvas itself
-new ResizeObserver(() => { const w = three.world, c = $('#stage'); if (w && (c.clientWidth !== w.W || c.clientHeight !== w.H)) { measure(); three.fit(); wake(); } }).observe($('#stage'));
-$$('.menu a').forEach(a => a.addEventListener('click', () => { $('.menu').open = false; }));
-document.addEventListener('click', e => { if (!e.target.closest('.menu')) $('.menu').open = false; });
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('.menu').open) { $('.menu').open = false; $('.menu summary').focus(); } });
+company.addEventListener('change', () => $$('[data-company]').forEach(e => { e.textContent = company.own ? company.name : 'your company'; }));
 
 // ---------- 3D ----------
-const three = { world: null, t: 0, P: calm ? 1 : 0, from: 0, to: 0, k: 1, dur: 1, s: 0, inn: 0, ptr: [-9e3, -9e3], cam: [0, 0], raf: 0, last: 0, slow: 0, n: 0, hold: false, still: false };
-const orb = $('#orb'), hint = $('#hint');
-function move(to, dur) { three.from = three.P; three.to = to; three.k = 0; three.dur = dur; if (three.still) { three.k = 1; three.P = to; } wake(); }
+const three = { on: false, t: 0, P: calm ? 1 : 0, from: 0, to: 0, k: 1, dur: 1, ptr: null, seen: -9e9, cam: [0, 0], slow: 0, n: 0, prev: 0 };
+const orb = $('#orb'), hint = $('#hint'), bar = $('#bar'); let deck, stage, hero, rooms = [];
+function move(to, dur) { three.from = three.P; three.to = to; three.k = 0; three.dur = dur; if (three.still) { three.k = 1; three.P = to; } deck.wake(); }
 let auto;
-function settle() { clearTimeout(auto); hint.classList.remove('on'); move(1, 3.3); auto = setTimeout(() => { hint.firstChild.textContent = 'Press the full stop'; hint.classList.add('on'); }, 3700); }
-function scatter() { clearTimeout(auto); hint.classList.remove('on'); move(0, 1.25); auto = setTimeout(() => { hint.firstChild.textContent = 'Now settle it'; hint.classList.add('on'); auto = setTimeout(settle, 7000); }, 1300); }
+function settle() { clearTimeout(auto); hint.classList.remove('on'); move(1, 3.4); auto = setTimeout(() => { hint.firstChild.textContent = 'Press the full stop'; hint.classList.add('on'); }, 4200); }
+function scatter() { clearTimeout(auto); hint.classList.remove('on'); move(0, 1.4); auto = setTimeout(() => { hint.firstChild.textContent = 'Now settle it'; hint.classList.add('on'); auto = setTimeout(settle, 7000); }, 1500); }
 orb.addEventListener('click', () => { if (three.to === 1 && three.P > .6) scatter(); else settle(); });
 
-three.fit = () => {
-  const off = el.hero.getBoundingClientRect().top, navTop = el.nav.getBoundingClientRect().top, box = (e, dy, k, m) => { const b = e.getBoundingClientRect(); return [b.left + k, b.top - dy + m, b.right - k, b.bottom - dy - m]; };
-  three.world.measure($('#h-top'), off, [box($('.hero-foot p'), off, 0, 0), ...$$('.nav>.logo,.nav>nav,.nav>.cta,.nav>.menu').filter(e => e.offsetWidth).map(e => box(e, navTop, Math.min(26, e.offsetWidth * .2), 14))]);
-};
-function wake() { if (three.world && !three.raf && !three.hold) { three.raf = requestAnimationFrame(frame); } }
-function frame(ms) {
-  three.raf = 0; const raw = (ms - three.last) / 1000, run = three.run && raw < 1.5; three.last = ms; three.run = false;
-  if (draw(run ? Math.min(raw, .05) : 0, run ? raw : 0) && !calm && !three.still) { if (run) tune(raw); three.run = true; wake(); }
-}
-// Give up sharpness before smoothness. Where there is no graphics card at all, stand still and only follow the scroll.
+// Give up sharpness before smoothness. Where there is no graphics card at all, stand still.
 function tune(raw) {
-  three.n++; three.slow += raw; const avg = three.slow / three.n, st = three.world.st, d = Math.min(st.maxDpr, devicePixelRatio);
-  if (params.has('q') || three.n < 45 && !(three.n > 7 && avg > .09)) return;
-  three.n = three.slow = 0; if (avg < .024) return;
-  if (d > 1.01) { st.maxDpr = avg > .06 ? 1 : Math.max(1, d - .35); three.world.resize(); }
-  else if (st.taps > 4) st.taps = 4;
-  else if (avg > .07) { three.still = true; if (three.k < 1) { three.k = 1; three.P = three.to; } three.P = Math.round(three.P); wake(); }
+  three.n++; three.slow += raw; const avg = three.slow / three.n, d = Math.min(stage.maxDpr, devicePixelRatio); if (params.has('q') || three.n < 45 && !(three.n > 7 && avg > .09)) return;
+  three.n = three.slow = 0; if (avg < .024) return; if (d > 1.01) { stage.maxDpr = avg > .06 ? 1 : Math.max(1, d - .35); stage.resize(); } else if (stage.taps > 4) stage.taps = 4; else if (avg > .07) { three.still = true; three.k = 1; three.P = Math.round(three.to || 1); }
 }
-function draw(dt, raw = dt) {
-  const w = three.world; three.t += dt; const f = 1 - Math.exp(-dt * 5);
-  const fine = three.ptr[0] > -9e3; three.cam[0] += ((fine ? three.ptr[0] / W * 60 : 0) - three.cam[0]) * f; three.cam[1] += ((fine ? three.ptr[1] / H * 40 : 0) - three.cam[1]) * f; w.cam = three.cam;
-  if (three.k < 1) { three.k = Math.min(1, three.k + raw / three.dur); const k = three.to ? three.k : 1 - (1 - three.k) ** 2; three.P = three.from + (three.to - three.from) * k; }
-  if (y < at.agent) {
-    w.hero(three.t, dt, three.P, w.H / 2 - (at.agent - y), three.ptr); const [ox, oy, r] = w.at, z = Math.max(r * 2, 60);
-    orb.style.cssText = `width:${z}px;height:${z}px;transform:translate(${ox - z / 2}px,${oy - z / 2}px)`; hint.style.transform = `translate(${Math.min(ox, W - 86)}px,${Math.min(H - 34, oy + Math.max(r, 26) + 14)}px)`; hint.style.visibility = y > 60 ? 'hidden' : '';
-    const hx = Math.min(ox, W - 86), hy = Math.min(H - 34, oy + Math.max(r, 26) + 14); w.tipR = [hx - 62, hy + 4, hx + 62, hy + 22]; w.tipK += ((hint.classList.contains('on') ? 1 : 0) - w.tipK) * (dt ? 1 - Math.exp(-dt * 6) : 1);
-    return true;
-  }
-  if (y + H > at.path && y < at.sites) {
-    const goal = clamp((y - at.path) / Math.max(1, at.sites - H - at.path), -.17, 1) * 3; three.s += (goal - three.s) * (calm || three.still ? 1 : 1 - Math.exp(-dt * 6.5)); if (Math.abs(goal - three.s) > 1.6) three.s = goal;
-    const s = calm ? [.55, 1.55, 2.8][Math.min(2, Math.floor(goal + .001))] : three.s, i = words(s); w.heads = actRects.map(r => r[0][1]); w.path(three.t, s, actRects[i] || []); return true;
-  }
-  if (y + H > at.book) {
-    const goal = clamp((y + H - at.book) / (H * .9)); three.inn += (goal - three.inn) * (calm || three.still ? 1 : f);
-    const low = $('.bk-g').getBoundingClientRect().bottom + y - at.book; w.planet(three.t, Math.max(low + 24, H * .62) + at.book - y, ease(three.inn)); return true;
-  }
-  return false;
+// what of this can be seen, and does it move
+function draw(v, dt, ms) {
+  if (!three.on) return false; const { L, R, W, H } = v, shown = L === R ? [L] : [L, R], has = shown.filter(i => rooms[i]); if (!has.length) { three.run = false; if (three.drawn) { stage.clear(); three.drawn = false; } return false; }
+  const raw = (ms - three.prev) / 1000; three.prev = ms; if (three.run && raw < 1.5 && dt) tune(raw); three.run = true; const d = calm || three.still ? 0 : dt; three.t += d; stage.clear(); three.drawn = true; for (const i of has) rooms[i](v, d, v.x[i] || 0, ms); return !(calm || three.still);
 }
-function words(s) {
-  const win = [[-1, -.5, .76, 1.0], [1.06, 1.34, 1.80, 2.02], [2.10, 2.38, 9, 10]]; let on = 0;
-  acts.forEach((a, i) => { const [p, q, r, z] = win[i], n = ease(clamp((s - p) / (q - p))), o = ease(clamp((s - r) / (z - r))), v = n * (1 - o); if (v > .02) on = i; a.style.visibility = v > .02 ? 'visible' : 'hidden'; a.style.opacity = v.toFixed(3); a.firstElementChild.style.transform = `translate3d(0,${((1 - n) * 70 - o * 70).toFixed(1)}px,0)`; a.lastElementChild.style.transform = `translate3d(0,${((1 - n) * 120 - o * 40).toFixed(1)}px,0)`; });
-  return on;
+function pointer(ms, x, stay) { return three.ptr && ms - three.seen < stay && !deck.view().moving ? [three.ptr[0] - x, three.ptr[1]] : null; }
+function opening(v, dt, x, ms) {
+  const { W, H } = v, q = three.ptr && !v.moving ? three.ptr : null, f = 1 - Math.exp(-dt * 5); three.cam[0] += ((q ? (q[0] - W / 2) / W * 60 : 0) - three.cam[0]) * f; three.cam[1] += ((q ? (H / 2 - q[1]) / H * 40 : 0) - three.cam[1]) * f;
+  if (three.k < 1) { three.k = Math.min(1, three.k + dt / three.dur); const k = three.to ? three.k : 1 - (1 - three.k) ** 2; three.P = three.from + (three.to - three.from) * k; }
+  const s = v.stop, ball = s ? { x: s.x - x - W / 2, y: H / 2 - s.y, r: s.r, show: !s.mine } : null; hero.draw(three.t, dt, three.P, q ? [q[0] - W / 2, H / 2 - q[1]] : [-9e3, -9e3], ball, s ? step(0, .085, v.p) : 0, x, three.cam);
+  if (!s) { const [ox, oy, r] = hero.at, dn = deck.inner[0].offsetTop, z = Math.max(r * 2, 60), hx = Math.min(ox, W - 86), hy = W < H ? oy - Math.max(r, 26) - 38 : oy + Math.max(r, 26) + 12; /* above the ball on an upright screen */ orb.style.cssText = `width:${z}px;height:${z}px;transform:translate(${ox - z / 2}px,${oy - z / 2 - dn}px)`; hint.style.transform = `translate(${hx}px,${hy - dn}px)`; hero.tipR = [hx - 66, hy + 2, hx + 66, hy + 22]; hero.rest = { x: ox, y: oy, r }; }
+  hero.tipK += ((hint.classList.contains('on') ? 1 : 0) - hero.tipK) * (dt ? 1 - Math.exp(-dt * 6) : 1);
 }
+// a figure on its page: the ground, then the balls, then the small label that names one of them
+function room(i, fig, make, say) {
+  const page = deck.pages[i], tags = $$('.tag', fig), inn = deck.inner[i]; let box, W0 = 0, H0 = 0; make.fit = () => { W0 = 0; };
+  return (v, dt, x, ms) => {
+    const { W, H } = v; if (W !== W0 || H !== H0) { W0 = W; H0 = H; const b = fig.getBoundingClientRect(); box = { x: b.left - x, y: b.top + inn.scrollTop, w: b.width, h: b.height }; const air = W < 620 ? (H < 720 ? 46 : 34) : 0; make.layout({ ...box, y: box.y + air, h: box.h - air }, W, H); } // on a phone the label needs room above its ball
+    const gl = stage.gl, up = inn.scrollTop; if (!stage.window(x)) return; gl.clearColor(...(make.ink ? [10 / 255, 14 / 255, 23 / 255] : [245 / 255, 244 / 255, 240 / 255]), 1); gl.clear(gl.COLOR_BUFFER_BIT); if (up > 0) stage.window(x, inn.offsetTop); // a scrolled figure stays below the header
+    // it always keeps to the right of its own words: it comes in after them, and stays behind when they leave
+    let q = pointer(ms, x, 2600); if (q) { q[1] += 0; if (q[0] < box.x - 10 || q[1] < box.y - up || q[1] > box.y - up + box.h) q = null; }
+    const out = make.draw(W, H, three.t, dt, { dpr: stage.dpr, ptr: q, pan: Math.abs(x) * .32, up, turn: x / W * .22, still: calm || three.still });
+    if (say) say(tags, out, (e, p, show) => { const X = p[0] - box.x, Y = p[1] - (box.y - up); if (!e.lh) { e.style.removeProperty('--l'); e.lh = parseFloat(getComputedStyle(e, '::before').height); e.bh = e.firstElementChild.offsetHeight; } const l = clamp(p[1] - e.bh - 8 - (inn.offsetTop || bar.offsetHeight - 14), 6, e.lh); if (l !== e.ln) { e.ln = l; e.style.setProperty('--l', `${l.toFixed(1)}px`); } const bw = e.firstElementChild.offsetWidth, flip = p[0] + bw > W - 14 ? Math.min(0, W - 14 - bw - p[0]) : 0; e.style.transform = `translate3d(${X.toFixed(1)}px,${(Y - l - 3).toFixed(1)}px,0)`; e.style.opacity = show.toFixed(3); e.style.setProperty('--sx', `${flip.toFixed(0)}px`); });
+  };
+}
+const put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 async function start3d() {
   try {
-    const [{ World }, type] = await Promise.all([import('./world.js'), import('../data/type.js'), document.fonts.load('100px "Nx Display"', 'Loose ends')]); await document.fonts.ready;
-    const phone = Math.min(W, H) < 600; three.world = new World($('#stage'), type.default, phone, params.has('q')); if (params.has('q')) three.world.st.maxDpr = +params.get('q');
+    const [{ Stage }, { Hero }, { Figures }, F, type] = await Promise.all([import('./stage.js?8e780893'), import('./hero.js?8e780893'), import('./figures.js?8e780893'), import('./rooms.js?8e780893'), import('../data/type.js?8e780893'), document.fonts.load('100px "Nx Display"', 'Loose ends')]); await document.fonts.ready;
+    const phone = Math.min(innerWidth, innerHeight) < 600; stage = new Stage($('#stage'), type.default, { shadow: phone ? 1024 : 2048, taps: phone ? 6 : 10, keep: params.has('q') }); if (params.has('q')) { stage.maxDpr = +params.get('q'); stage.resize(); }
+    hero = new Hero(stage, phone); const figs = new Figures(stage.gl, (v, f) => stage.program(v, f)), at = id => deck.ids.indexOf(id), find = new F.Find(figs), fix = new F.Fix(figs), keep = new F.Keep(figs), dial = new F.Dial(figs); three.make = { find, fix, keep, dial };
+    rooms[at('home')] = opening;
+    rooms[at('advisory')] = room(at('advisory'), $('#figFind'), find, ([a], o, to) => { put($('b', a), o.text); to(a, o.tag, o.show); });
+    const seg = $$('#fixSeg button'); rooms[at('business-solutions')] = room(at('business-solutions'), $('#figFix'), fix, ([a], o, to) => { put($('b', a), o.text); put($('span', a), o.note); to(a, o.tag, o.show); if (fix.shown !== o.fixed) { fix.shown = o.fixed; seg.forEach((b, i) => b.setAttribute('aria-pressed', !!i === o.fixed)); } });
+    seg.forEach(b => b.addEventListener('click', () => { fix.set(+b.dataset.fix); deck.wake(); })); deck.pages[at('business-solutions')].addEventListener('away', () => { if (!fix.touched) { fix.k = fix.to = fix.age = fix.a = fix.h = 0; fix.b = 1; } });
+    rooms[at('technology')] = room(at('technology'), $('#figKeep'), keep, ([a], o, to) => { put($('b', a), o.text); to(a, o.tag, o.show); });
+    rooms[at('call')] = room(at('call'), $('#figDial'), dial, ([a, b], o, to) => { put($('b', a), o.text); put($('b', b), o.text2); to(a, o.tag, o.show); to(b, o.tag2, o.show); }); deck.pages[at('call')].addEventListener('coming', () => { dial.go = 0; });
   } catch (e) { console.info('Showing the still version:', e.message); return; }
-  root.classList.add('gl'); measure(); three.fit(); three.last = performance.now(); onScroll(); frame(performance.now());
-  $('#stage').addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.remove('gl'); three.world = null; measure(); });
-  if (!calm) setTimeout(settle, y > 40 ? 0 : 1500);
+  root.classList.add('gl'); three.on = true; fit(); three.prev = performance.now(); deck.wake();
+  $('#stage').addEventListener('webglcontextlost', e => { e.preventDefault(); root.classList.remove('gl'); three.on = false; });
+  if (!calm) setTimeout(settle, deck.cur ? 0 : 1500);
 }
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') three.ptr = [e.clientX - W / 2, (three.world ? three.world.H : H) / 2 - e.clientY]; }, { passive: true });
-document.addEventListener('pointerleave', () => { three.ptr = [-9e3, -9e3]; });
-let tap; el.hero.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; three.ptr = [e.clientX - W / 2, (three.world ? three.world.H : H) / 2 - e.clientY]; clearTimeout(tap); tap = setTimeout(() => { three.ptr = [-9e3, -9e3]; }, 700); }, { passive: true });
+function fit() {
+  if (!three.on) return; stage.resize(); const x = deck.view().x[0] ?? 0, W = innerWidth, H = innerHeight, box = (e, k, m) => { const b = e.getBoundingClientRect(); return [b.left - x + k, b.top + m, b.right - x - k, b.bottom - m]; };
+  hero.measure($('#h-home'), x, [...$$('.ways a').map(e => box(e, 0, 0)), ...$$('#bar>.logo,#bar>nav,#bar>.cta,#bar>.mbtn').filter(e => e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top + 12, b.right, b.bottom - 12]; })], W, H);
+  for (const k in three.make) three.make[k].fit?.(); $$('.tag').forEach(e => { e.lh = 0; });
+}
+
+// ---------- pages ----------
+deck = glide({ $, $$, calm, draw, home: () => three.on ? hero.rest || { x: innerWidth / 2 + hero.B.x, y: innerHeight / 2 - hero.B.y, r: hero.B.r } : null });
+let rs; const refit = () => { clearTimeout(rs); rs = setTimeout(() => { deck.measure(); fit(); deck.wake(); }, 90); }; addEventListener('resize', refit);
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { three.ptr = [e.clientX, e.clientY]; three.seen = performance.now(); } }, { passive: true }); document.documentElement.addEventListener('pointerleave', () => { three.ptr = null; });
+addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; three.ptr = [e.clientX, e.clientY]; three.seen = performance.now() - 900; clearTimeout(three.tap); three.tap = setTimeout(() => { three.ptr = null; }, 1700); }, { passive: true });
 
 // ---------- the agent ----------
 (function agent() {
-  const box = el.agent, sub = $('#agSub'), yes = $('#yes'), no = $('#no'), li = $$('#line li'), reply = $('#reply'), gap = $('#gap'); let run = 0, ver = 0, state = 'idle';
+  const box = $('#agents'), sub = $('#agSub'), yes = $('#yes'), no = $('#no'), li = $$('#line li'), reply = $('#reply'), gap = $('#gap'); let run = 0, ver = 0, state = 'idle';
   const texts = [
     [reply.textContent, 'It has checked an invoice and written the reply. Nothing leaves until you press the full stop.'],
     ['Invoice 2208 is 2 filter units over: 40 billed, 38 delivered. Please credit the 2, and we will pay today', 'Shorter this time. It still waits for your full stop.'],
@@ -136,23 +106,11 @@ let tap; el.hero.addEventListener('pointerdown', e => { if (e.pointerType === 'm
     if (state === 'sent') return play(); const id = ++run; state = 'run'; yes.classList.remove('wait'); go(3); box.classList.add('redo'); box.dataset.s = 4; ver = (ver + 1) % 3; await type(texts[ver][0], id); if (id !== run) return;
     box.classList.remove('redo'); go(4); sub.textContent = texts[ver][1]; state = 'wait'; yes.classList.add('wait');
   });
-  go(calm ? 4 : 0); if (calm) { state = 'wait'; return; }
-  const io = new IntersectionObserver(e => { if (e[0].isIntersecting) { io.disconnect(); play(); } }, { threshold: .35 }); io.observe($('#desk'));
-})();
-
-// ---------- this page, measured ----------
-(function self() {
-  const kb = $('#mKb'), ms = $('#mMs'); let size = 0;
-  const show = () => {
-    const all = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]; size = all.reduce((a, r) => a + (r.encodedBodySize || 0), 0);
-    if (size > 5e4) kb.innerHTML = `${Math.round(size / 1024)}<small>KB</small>`;
-    const p = performance.getEntriesByName('first-contentful-paint')[0]; if (p) ms.parentNode.hidden = false; if (p) ms.innerHTML = p.startTime < 995 ? `${Math.round(p.startTime)}<small>ms</small>` : `${(p.startTime / 1000).toFixed(1)}<small>s</small>`;
-  };
-  addEventListener('load', () => setTimeout(show, 600)); new IntersectionObserver(e => e[0].isIntersecting && show()).observe($('#self'));
+  go(calm ? 4 : 0); if (calm) { state = 'wait'; return; } if (deck.ids[deck.cur] === 'agents') play(); else box.addEventListener('arrive', play, { once: true });
 })();
 
 // ---------- start ----------
-measure(); onScroll();
-const sk = sketch({ $, $$, company, calm, wait }); system({ $, $$, company, calm, wait });
+const tools = { $, $$, company, calm, wait, deck }; const sk = sketch(tools); system(tools);
+if (!calm) { const s = $('#steps'), g = $('#how-we-work'); if (deck.ids[deck.cur] !== 'how-we-work') { s.style.setProperty('--f', 0); g.addEventListener('arrive', () => s.animate([{ '--f': 0 }, { '--f': 1 }], { duration: 1100, easing: 'cubic-bezier(.65,0,.2,1)' }).finished.then(() => s.style.setProperty('--f', 1)), { once: true }); } }
 start3d();
-window.nx = { three, draw, company, measure, onScroll, sk };
+window.nx = { three, deck, company, sk, fit, get stage() { return stage; }, get hero() { return hero; } };

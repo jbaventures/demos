@@ -1,6 +1,6 @@
-// The stage: one fixed WebGL2 canvas that draws every loose end, every full stop and the opening letters.
+// The stage: one fixed WebGL2 canvas behind the pages. It draws the opening here, and lends itself to figures.js.
 // World units are CSS pixels. The plane z = 0 lands exactly on the page, so 3D and HTML line up.
-import { glyphMesh, sphereMesh } from './type3d.js';
+import { glyphMesh, sphereMesh } from './type3d.js?8e780893';
 
 const VERT = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n;
@@ -38,10 +38,10 @@ void main(){
   vec3 base = mix(paper, blue, vC.x);
   float nl = dot(N, uKey), sh = nl > 0. ? shade(N, nl, g*6.2831853) : 0.;
   float spot = mix(uSpot.w, 1., smoothstep(uSpot.z, uSpot.z*.12, distance(vP.xy, uSpot.xy)));
-  float key = clamp((nl + .06)/1.06, 0., 1.)*sh*spot;
+  float key = clamp((nl + .06)/1.06, 0., 1.)*sh*spot*mix(1., smoothstep(-.04, .40, nl), vC.x); // the ball turns to its dark side softly
   vec3 sky = mix(vec3(.016, .019, .030), vec3(.105, .122, .172), N.y*.5 + .5)*uTone.y;
   vec3 back = vec3(.30, .37, .60)*pow(max(dot(N, normalize(vec3(.78, .12, -.55))), 0.), 1.6)*uTone.z;
-  vec3 c = base*(vec3(1.06, 1.02, .97)*key*uTone.x*mix(ao, 1., .22) + (sky + back)*ao);
+  vec3 c = base*(vec3(1.06, 1.02, .97)*key*uTone.x*mix(ao, 1., .22) + (sky*(1. + 2.6*vC.x) + back)*ao);
   vec3 H = normalize(uKey + E); float nh = max(dot(N, H), 0.), a2 = .036;
   float D = a2/(3.1416*pow(nh*nh*(a2 - 1.) + 1., 2.)), F = .035 + .965*pow(1. - max(dot(E, H), 0.), 5.);
   c += vec3(1., .98, .95)*D*F*.22*key*uTone.x*mix(1., .8, vC.x);
@@ -64,13 +64,6 @@ precision mediump float; void main(){}`;
 
 const TRI = `#version 300 es
 out vec2 u; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); u = p; gl_Position = vec4(p*2. - 1., 0., 1.); }`;
-// Lens blur for whatever drifts close to the camera
-const BLUR = `#version 300 es
-precision highp float; in vec2 u; out vec4 o; uniform sampler2D t; uniform vec3 r;
-void main(){ vec4 s = vec4(0.); float w = 0.;
-  for (int i = 0; i < 40; i++){ float f = sqrt((float(i) + .5)/40.), a = float(i)*2.39996323; vec4 c = texture(t, u + vec2(cos(a), sin(a))*f*r.xy); float k = 1. + 1.6*dot(c.rgb, vec3(.33)); s += c*k; w += k; }
-  o = s/w*r.z; }`;
-
 // The room behind it all, dithered so the dark never shows bands
 const ROOM = `#version 300 es
 precision highp float; in vec2 u; out vec4 o; uniform vec4 uC; uniform vec4 uH; uniform vec4 uR; uniform float uA;
@@ -85,11 +78,11 @@ const G = [...',;?!&(“%@*€:'];
 export const GLYPHS = G.length;
 
 export class Stage {
-  constructor(canvas, type, { count = 2400, shadow = 2048, taps = 10, dpr = 2, blur = true, keep = false } = {}) {
+  constructor(canvas, type, { count = 400, shadow = 2048, taps = 10, dpr = 2, keep = false } = {}) {
     const gl = this.gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: keep, powerPreference: 'high-performance' });
     if (!gl) throw new Error('no webgl2');
-    this.canvas = canvas; this.cap = count + 420; this.maxDpr = dpr; this.taps = taps; this.blur = blur; this.shadowSize = shadow;
-    this.main = this.program(VERT, FRAG); this.shad = this.program(SHV, SHF); this.lens = this.program(TRI, BLUR); this.room = this.program(TRI, ROOM);
+    this.canvas = canvas; this.cap = count; this.maxDpr = dpr; this.taps = taps; this.shadowSize = shadow;
+    this.main = this.program(VERT, FRAG); this.shad = this.program(SHV, SHF); this.room = this.program(TRI, ROOM);
     this.buildMeshes(type);
     this.inst = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.inst); gl.bufferData(gl.ARRAY_BUFFER, this.cap * 48, gl.DYNAMIC_DRAW);
     this.tmp = new Float32Array(this.cap * 12); this.sorted = new Float32Array(this.cap * 12); this.mid = new Uint16Array(this.cap);
@@ -103,7 +96,7 @@ export class Stage {
     const gl = this.gl, p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
     gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
     return { p, u };
   }
   buildMeshes(type) {
@@ -127,19 +120,11 @@ export class Stage {
     for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
     this.sfbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.sfbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.smap, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
-  initLens() {
-    const gl = this.gl, w = this.lw = Math.max(2, Math.round(this.canvas.width / 3)), h = this.lh = Math.max(2, Math.round(this.canvas.height / 3));
-    if (!this.lfbo) { this.lfbo = gl.createFramebuffer(); this.ltex = gl.createTexture(); this.ldep = gl.createRenderbuffer(); }
-    gl.bindTexture(gl.TEXTURE_2D, this.ltex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, x);
-    gl.bindRenderbuffer(gl.RENDERBUFFER, this.ldep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.lfbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.ltex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.ldep); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  }
   resize() {
     const c = this.canvas, d = Math.min(this.maxDpr, window.devicePixelRatio || 1);
     this.W = c.clientWidth; this.H = c.clientHeight; this.dpr = d;
     const w = Math.round(this.W * d), h = Math.round(this.H * d);
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; if (this.blur) this.initLens(); }
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     this.D = Math.max(this.H, 700) * 2.3; // camera distance: a long lens keeps the full stop round
   }
   // look of the current scene
@@ -196,26 +181,24 @@ export class Stage {
     gl.uniform3f(u.uKey, ...this.keyN); gl.uniform3f(u.uFog, ...l.fog); gl.uniform4f(u.uFogR, ...l.fogR, 0, 0); gl.uniform4f(u.uSpot, ...l.spot); gl.uniform4f(u.uOrb, ...l.orb); gl.uniform4f(u.uSoft, 5.5 * l.soft / l.area[3] * .5, this.taps, l.area[3], 0); gl.uniform4f(u.uTone, ...l.tone, l.orbR); gl.uniform4f(u.uBall, ...l.ball);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.smap); gl.uniform1i(u.uMap, 0);
   }
-  end(near) {
-    const gl = this.gl; this.matrix(); this.sort();
+  // x: how far the page has slid, px. The page is drawn there and nowhere else.
+  end(x = 0) {
+    const gl = this.gl; this.matrix(); this.sort(); gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.inst);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
     if (this.n) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.sfbo); gl.viewport(0, 0, this.shadowSize, this.shadowSize); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(this.shad.p); gl.uniformMatrix4fv(this.shad.u.uSun, false, this.sun); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); this.batch(true); gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.window(x); gl.clear(gl.DEPTH_BUFFER_BIT);
     const l = this.look; gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(this.room.p); gl.uniform4f(this.room.u.uC, ...l.room); gl.uniform4f(this.room.u.uH, ...l.halo); gl.uniform4f(this.room.u.uR, this.W, this.H, 0, 0); gl.uniform1f(this.room.u.uA, l.roomA); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     if (this.n) { this.common(); this.batch(false); }
-    // things close to the lens: drawn small, blurred, laid over
-    if (near && this.blur) {
-      this.n = 0; near(this); if (this.n) {
-        this.sort(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.lfbo); gl.viewport(0, 0, this.lw, this.lh); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); this.common(); this.batch(false);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        gl.useProgram(this.lens.p); gl.bindTexture(gl.TEXTURE_2D, this.ltex); gl.uniform1i(this.lens.u.t, 0); const r = this.look.lens || 16; gl.uniform3f(this.lens.u.r, r / this.W, r / this.H, this.look.lensA ?? 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      }
-    }
     gl.bindVertexArray(null);
   }
-  clear() { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+  // only the part of the screen that this page covers right now
+  window(x, top = 0) {
+    const gl = this.gl, d = this.dpr, w = this.canvas.width, h = this.canvas.height, t = Math.round(top * d), l = Math.round(x * d), a = Math.max(0, l), b = Math.min(w, l + w);
+    gl.viewport(l, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(a, 0, Math.max(0, b - a), h - t); return b > a;
+  }
+  clear() { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
 }

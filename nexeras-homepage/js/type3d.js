@@ -1,6 +1,6 @@
 // Builds solid, bevelled 3D type from the brand serif's outlines, in the browser.
 // The outlines are 8 KB; the meshes they become are never downloaded.
-import earcut from './earcut.js';
+import earcut from './earcut.js?8e780893';
 
 // TrueType contour [x, y, onCurve, ...] to a polyline. `turn` is the largest angle a straight piece may cover.
 function flatten(c, turn) {

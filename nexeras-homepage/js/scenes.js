@@ -1,6 +1,6 @@
 // What the loose ends do. Every scene is a plain function of time and progress,
 // so scrolling back undoes everything exactly.
-import { GLYPHS } from './stage.js';
+import { GLYPHS } from './stage.js?8e780893';
 
 export const TAU = Math.PI * 2;
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
