@@ -1,0 +1,93 @@
+/* The websites inside the window. Three looks, drawn from the same words. */
+@font-face{font-family:Prata;src:url(../fonts/s-prata.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Prata;src:url(../fonts/s-prata-c.woff2) format("woff2");font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:Onest;src:url(../fonts/s-onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Onest;src:url(../fonts/s-onest-c.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:Sofia;src:url(../fonts/s-sofia.woff2) format("woff2");font-weight:1 1000;font-display:swap}
+@font-face{font-family:Sofia;src:url(../fonts/s-sofia-c.woff2) format("woff2");font-weight:1 1000;font-display:swap;unicode-range:U+0400-045F,U+0490-0491,U+2116}
+.ruler{position:absolute;visibility:hidden;white-space:pre;left:0;top:0}
+.drop{position:fixed;z-index:8;border-radius:50%;background:var(--blue-d);pointer-events:none}
+.pg{position:absolute;inset:0;overflow:hidden;color:var(--ink);background:var(--soft);font:400 clamp(14px,1.25cqw,18px)/1.5 Onest,var(--text)}
+.pg h4{margin:0;font-weight:400;text-wrap:balance}
+.pg p{text-wrap:balance}
+.pg .pic{position:absolute;inset:0;overflow:hidden}
+.pg .pic img{width:100%;height:100%;object-fit:cover}
+.pg header{position:relative;z-index:2;display:flex;align-items:center;gap:3cqw}
+.pg nav{display:flex;gap:clamp(16px,2.4cqw,40px)}
+.pg .lg{opacity:.72;font-size:.92em;word-spacing:.35em}
+.pg .lg b{font-weight:600}
+.pg button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;font-weight:500;white-space:nowrap;transition:background .3s,color .3s}
+.pg button.ok::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:10px}
+
+/* 1. a full picture, a quiet serif */
+.v1 .pic::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 74% at 8% 30%,var(--veil),transparent)}
+.v1 header{padding:clamp(16px,2.3cqw,38px) clamp(18px,3.2cqw,52px)}
+.v1 .nm1{font:400 clamp(21px,2.1cqw,34px)/1 Prata,serif;margin-right:auto}
+.v1 .tx{position:absolute;z-index:2;left:clamp(18px,3.2cqw,52px);top:19cqh;width:min(50cqw,760px)}
+.v1 h4{font:400 clamp(38px,6.3cqw,104px)/1.05 Prata,serif;letter-spacing:-.015em}
+.v1:lang(mk) h4{font-size:clamp(36px,5.5cqw,90px)}
+.v1 .tx p{margin-top:1.2em;max-width:min(25em,38cqw);font-size:1.12em}
+.v1 .bar{position:absolute;z-index:2;left:clamp(12px,3.2cqw,52px);bottom:clamp(12px,3.2cqw,46px);display:flex;align-items:stretch;background:#fffdf9;border-radius:4px;box-shadow:0 20px 50px -20px rgba(0,0,0,.4)}
+.v1 .bar div{padding:clamp(12px,1.25cqw,20px) clamp(16px,1.9cqw,30px);border-right:1px solid rgba(0,0,0,.1)}
+.v1 .bar span{display:block;font-size:.88em;opacity:.7}
+.v1 .bar b{font-weight:500;white-space:nowrap}
+.v1 .bar button{background:var(--acc);color:#fff;border-radius:0 4px 4px 0;padding:0 clamp(20px,2.3cqw,38px)}
+.v1 .bar button:hover{background:var(--ink)}
+
+/* 2. half and half, a plain sans */
+.v2{display:grid;grid-template-columns:47% 1fr}
+.v2 .lf{position:relative;display:flex;flex-direction:column;padding:clamp(18px,2.6cqw,44px) clamp(18px,3.2cqw,52px)}
+.v2 .nm1{font-weight:650;font-size:1.25em;letter-spacing:-.02em;margin-right:auto}
+.v2 .tx{margin:auto 0}
+.v2 h4{font-weight:560;font-size:clamp(36px,5.3cqw,92px);line-height:1;letter-spacing:-.045em}
+.v2 .tx p{margin-top:1.3em;max-width:24em;font-size:1.12em}
+.v2 button{margin-top:1.8em;background:var(--acc);color:#fff;border-radius:99px;padding:0 28px}
+.v2 button:hover{background:var(--ink)}
+.v2 .lf nav{padding-top:1.1em;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+.v2 .rt{position:relative;overflow:hidden}
+.v2 .pic{border-radius:clamp(90px,15cqw,240px) 0 0 0}
+.v2 .rt ul{position:absolute;right:0;bottom:0;z-index:2;background:var(--soft);padding:clamp(12px,1.5cqw,26px) clamp(18px,2.2cqw,36px);border-radius:clamp(20px,2.4cqw,40px) 0 0 0}
+.v2 li{padding:.42em 0;font-weight:500}
+.v2 li+li{border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+
+/* 3. the name as the building */
+.v3{background:var(--deep);color:var(--soft);display:flex;flex-direction:column;padding:clamp(14px,1.8cqw,30px) 2.6cqw clamp(16px,2.2cqw,36px)}
+.v3 header{justify-content:space-between}
+.v3 .nm3{position:relative;z-index:3;text-align:center;line-height:.76;margin-top:clamp(16px,2.6cqw,40px);white-space:nowrap;color:var(--soft)}
+.v3 .nm3 span{display:inline-block;font-family:Sofia,Impact,sans-serif;font-weight:820;text-transform:uppercase;letter-spacing:-.012em}
+.v3 .nm3 .wd{font-family:Onest,sans-serif;font-weight:760;letter-spacing:-.045em}
+.v3 .pic{position:relative;inset:auto;flex:1;min-height:0;margin-top:clamp(12px,1.7cqw,28px)}
+.v3 .ft{display:grid;grid-template-columns:1.25fr 1fr auto;gap:3cqw;align-items:end;margin-top:clamp(12px,1.7cqw,28px)}
+.v3 h4{font:640 clamp(28px,3.5cqw,60px)/.92 Sofia,sans-serif;text-transform:uppercase}
+.v3 .ft p{max-width:27em}
+.v3 button{background:var(--soft);color:var(--deep)}
+.v3 button:hover{background:#fff}
+
+/* narrow windows: a tablet, then a phone */
+@container site (max-width:900px){
+  .v1 .tx{width:64cqw}
+  .v2 h4{font-size:clamp(34px,6cqw,60px)}
+  .v3 .ft{grid-template-columns:1fr auto}.v3 .ft p{display:none}
+}
+@container site (max-width:560px){
+  .pg{font-size:15px}
+  .pg nav{display:none}
+  .v1 .tx{width:auto;right:18px;top:15cqh}.v1 .tx p{max-width:none}
+  .v1 .pic::after{background:linear-gradient(var(--veil) 32%,transparent 62%)}
+  .v3 .pic img{object-position:var(--pos)!important}
+  .v1 h4{font-size:clamp(36px,12.2cqw,60px)}.v1:lang(mk) h4{font-size:clamp(32px,10.4cqw,52px)}
+  .v1.t-construction .pic{background:#9DB7D5}
+  .v1.t-construction .pic img{position:absolute;left:0;bottom:0;height:74%;-webkit-mask-image:linear-gradient(transparent 3%,#000 30%);mask-image:linear-gradient(transparent 3%,#000 30%)}
+  .v1 .bar{right:12px;flex-wrap:wrap}
+  .v1 .bar div{flex:1 1 auto;padding:11px 14px}
+  .v1 .bar div:nth-last-child(2){border-right:0}
+  .v1 .bar button{flex:1 0 100%;border-radius:0 0 4px 4px}
+  .v2{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .v2 .tx{margin:26px 0 4px}.v2 h4{font-size:clamp(36px,11.4cqw,54px)}
+  .v2 .tx p{margin-top:.9em}.v2 button{margin-top:1.1em}
+  .v2 .pic{border-radius:110px 0 0 0}
+  .v2 .rt ul{display:none}
+  .v3{padding-inline:18px}
+  .v3 .ft{grid-template-columns:1fr;gap:12px}.v3 .ft p{display:block}
+  .v3 h4{font-size:34px}
+}
