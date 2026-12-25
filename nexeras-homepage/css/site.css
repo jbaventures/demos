@@ -49,7 +49,7 @@ mark{background:none;color:inherit;opacity:.75}
 .gl .page:not(.svc,#home) .in{will-change:auto}
 
 /* the full stop: a small blue ball. In text, on its way between pages, and as the thing you press */
-.stop,.fs,.ball{background:url(../img/ball.webp) center/100% 100% no-repeat,radial-gradient(circle at 34% 28%,#8ea2ff,#4F6DFF 42%,#2a40bd 78%,#22328f);border-radius:50%}
+.stop,.fs,.ball{background:url(../img/stop.webp) center/100% 100% no-repeat,radial-gradient(circle at 34% 28%,#8ea2ff,#4F6DFF 42%,#2a40bd 78%,#22328f);border-radius:50%}
 .stop{display:inline-block;width:.18em;height:.18em;margin-left:.075em}
 .fs{position:relative;display:inline-block;width:.24em;height:.24em;margin-left:.1em;vertical-align:baseline;transition:transform .35s var(--out);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .fs::before{content:"";position:absolute;left:50%;top:50%;width:calc(100% + 28px);height:calc(100% + 28px);min-width:52px;min-height:52px;translate:-50% -50%;border-radius:50%}
@@ -117,9 +117,18 @@ h3{font:400 calc(2*var(--u))/1.14 var(--display);letter-spacing:-.004em}
 .hero h1{position:absolute;left:var(--pad);bottom:calc(17.2*var(--u));font:400 calc(12.1*var(--u))/.93 var(--display);letter-spacing:-.012em}
 .hero h1 span,.hero h1 b{display:block;font-weight:400;white-space:nowrap}
 .hero h1 b{display:inline}
-.hero h1 .stop{width:1.5em;height:1.5em;position:absolute;right:0;bottom:.12em;transform:translateX(106%)}
-.gl .hero h1{color:transparent}
-.gl .hero h1 .stop{opacity:0}
+.hero h1 .stop{z-index:2;width:1.5em;height:1.5em;position:absolute;right:0;bottom:.12em;transform:translateX(106%);margin:0}
+.hero h1 .stop,.ball{background-image:url(../img/dot.webp)}
+.wait .hero h1 .stop{visibility:hidden}
+.gl .hero h1 .stop{animation:come .5s}
+@keyframes come{from{opacity:0}}
+.moving .hint{opacity:0;transition-duration:.2s}
+html:not(.gl) .hero h1 .stop{filter:drop-shadow(.17em .16em .11em rgba(0,0,0,.6))}
+#home{background-image:radial-gradient(62% 95% at 56% 30%,rgba(26,33,50,.9),rgba(26,33,50,0))}
+/* the loose marks: above the words, below the ball they go into */
+.loose{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .6s}
+.gl .loose{opacity:1}
+.loose img{position:absolute;left:0;top:0;max-width:none;will-change:transform;transform-origin:43.5% 43.5%;user-select:none}
 .ways{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(5.6*var(--u));display:grid;grid-template-columns:repeat(3,1fr);gap:calc(2.6*var(--u))}
 .ways a{position:relative;display:block;padding-top:calc(1*var(--u));text-decoration:none}
 .ways a::before,.ways a::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:rgba(245,244,240,.28)}
@@ -127,10 +136,10 @@ h3{font:400 calc(2*var(--u))/1.14 var(--display);letter-spacing:-.004em}
 .ways a:hover::after,.ways a:focus-visible::after{transform:none}
 .ways b{display:block;font:400 calc(2.25*var(--u))/1.15 var(--display)}
 .ways span{display:block;margin-top:.3em;color:#C2C9D5;font-size:max(15.5px,calc(1.18*var(--u)));text-wrap:balance}
-.orb{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.orb{position:absolute;z-index:3;left:0;top:0;width:10px;height:10px;border-radius:50%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html:not(.gl) .orb,html:not(.gl) .hint{display:none}
 .orb:focus-visible{border-radius:50%;outline-offset:8px}
-.hint{position:absolute;left:0;top:0;width:0;font-size:max(15px,calc(1.08*var(--u)));color:var(--soft);pointer-events:none;opacity:0;transition:opacity .6s}
+.hint{position:absolute;z-index:2;left:0;top:0;width:0;font-size:max(15px,calc(1.08*var(--u)));color:var(--soft);pointer-events:none;opacity:0;transition:opacity .6s}
 .hint.on{opacity:1}
 .hint span{display:block;width:max-content;transform:translate(-50%,0);white-space:nowrap}
 
@@ -160,7 +169,7 @@ html:not(.gl) .orb,html:not(.gl) .hint{display:none}
 .ink .tag b{box-shadow:0 14px 30px -8px rgba(0,0,0,.6)}
 .fig .seg{position:absolute;left:50%;bottom:calc(2.2*var(--u));translate:-50% 0}
 html:not(.gl) .fig .seg,html:not(.gl) .tag,html:not(.gl) .fine{display:none}
-html:not(.gl) .fig::before{content:"";position:absolute;left:50%;top:50%;width:min(26vw,44svh);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:url(../img/ball.webp) center/100% 100% no-repeat}
+html:not(.gl) .fig::before{content:"";position:absolute;left:50%;top:50%;width:min(26vw,44svh);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:url(../img/dot.webp) center/100% 100% no-repeat}
 .svc .go{margin-top:calc(2.2*var(--u))}
 .ways2{display:flex;flex-wrap:wrap;align-content:flex-start;gap:0 calc(2*var(--u));margin-top:calc(1.4*var(--u))}
 .ways2 a{display:inline-block;padding:9px 0;text-decoration:none}
@@ -317,7 +326,7 @@ form.say .fs{width:.34em;height:.34em}
 .bars i{flex:1;height:100%;background:var(--ink);transform:scaleY(var(--h));transform-origin:50% 100%;transition:transform .9s var(--out)}
 .bars .now{background:var(--blue-d)}
 .fly{position:fixed;left:0;top:0;z-index:8;pointer-events:none;font:400 1px/1 var(--display);color:var(--blue);white-space:nowrap;will-change:transform}
-.drop{position:fixed;z-index:8;border-radius:50%;background:url(../img/ball.webp) center/100% 100% no-repeat;pointer-events:none}
+.drop{position:fixed;z-index:8;border-radius:50%;background:url(../img/stop.webp) center/100% 100% no-repeat;pointer-events:none}
 @property --f{syntax:'<number>';inherits:true;initial-value:1}
 
 /* wide screens: nothing here should need to scroll */
@@ -375,6 +384,7 @@ form.say .fs{width:.34em;height:.34em}
   .hero h1{font-size:min(21.6vw,12.6svh);bottom:calc(var(--ways) + 18px)}
   .hero{--ways:calc(3*clamp(58px,8.4svh,92px) + 6px)}
   .hero h1 b{display:block}
+  .hero h1 .stop{--b:min(1.5em,calc(95.6vw - var(--pad) - 3.06em));width:var(--b);height:var(--b);transform:translateX(calc(100% + .12em))}
   .ways{bottom:6px;grid-template-columns:1fr;grid-auto-rows:clamp(58px,8.4svh,92px);gap:0}
   .ways a{height:100%;padding:0;display:flex;flex-direction:column;justify-content:center}
   .ways b{font-size:clamp(21px,2.8svh,32px);line-height:1.1}

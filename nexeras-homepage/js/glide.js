@@ -5,7 +5,7 @@ const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) =>
 const curve = (a, b, c, d) => { const f = (p, q, t) => 3 * p * t * (1 - t) ** 2 + 3 * q * t * t * (1 - t) + t ** 3; return x => { if (x <= 0) return 0; if (x >= 1) return 1; let l = 0, h = 1, t = x; for (let i = 0; i < 18; i++) { if (f(a, c, t) < x) l = t; else h = t; t = (l + h) / 2; } return f(b, d, t); }; };
 const TURN = curve(.70, 0, .14, 1), LAND = curve(.22, .55, .12, 1);
 
-export function glide({ $, $$, calm, home, draw }) {
+export function glide({ $, $$, calm, draw }) {
   const root = document.documentElement, pages = $$('.page'), n = pages.length, ids = pages.map(p => p.id), names = pages.map(p => p.dataset.name), paper = pages.map(p => p.classList.contains('paper')), inner = pages.map(p => $('.in', p)), ball = $('#ball'), menu = $('#menu'), said = $('#said'), title = document.title;
   let W = innerWidth, H = innerHeight, cur = Math.max(0, ids.indexOf(location.hash.slice(1))), L = cur, R = cur, p = 0, off = 0, go_ = null, hold = null, X = pages.map(() => null), warm = new Set(), dock = {}, raf = 0, last = 0, spots = [];
 
@@ -22,7 +22,7 @@ export function glide({ $, $$, calm, home, draw }) {
     const at = i => { const id = pages[i].dataset.under || ids[i], e = a.find(q => q.hash === '#' + id); if (e) { const b = e.getBoundingClientRect(); return [b.left - left + b.width / 2, 1]; } return i ? [nav.offsetWidth + 40, 0] : [-30, 0]; }; spots = pages.map((_, i) => at(i)); dock = {};
   }
   // where the full stop sits on a page, measured from the page's own corner
-  function dockOf(i) { if (dock[i]) return dock[i]; if (!i) { const h = home && home(); if (h) return h; } const d = $('[data-dock]', pages[i]) || $('.stop', pages[i]), b = d.getBoundingClientRect(); return dock[i] = { x: b.left + b.width / 2 - (X[i] ?? 0), y: b.top + b.height / 2, r: b.width / 2 }; }
+  function dockOf(i) { if (dock[i]) return dock[i]; const d = $('[data-dock]', pages[i]) || $('.stop', pages[i]), b = d.getBoundingClientRect(); return dock[i] = { x: b.left + b.width / 2 - (X[i] ?? 0), y: b.top + b.height / 2, r: b.width / 2 }; }
 
   // ---------- one frame ----------
   function place() {
@@ -31,10 +31,10 @@ export function glide({ $, $$, calm, home, draw }) {
     const e = one ? W : (1 - p) * W, tl = paper[L], tr = paper[R]; bars.forEach((b, c) => { const l = tl === !!c, r = one ? l : tr === !!c; b.style.visibility = l || r ? 'visible' : 'hidden'; b.style.clipPath = l && r ? 'none' : l ? `inset(0 ${(W - e).toFixed(2)}px 0 0)` : `inset(0 0 0 ${e.toFixed(2)}px)`; });
     const a = spots[L] || [0, 0], z = spots[R] || a, k = one ? 0 : p; bars.forEach(b => { $('.here', b).style.transform = `translateX(${mix(a[0], z[0], k).toFixed(1)}px) scale(${mix(a[1], z[1], k).toFixed(3)})`; });
     root.classList.toggle('moving', !one && p > 0 && p < 1);
-    if (!one) { const s = stop(); ball.style.transform = `translate3d(${(s.x - s.r).toFixed(2)}px,${(s.y - s.r).toFixed(2)}px,0) scale(${(s.r / 128).toFixed(4)})`; ball.style.opacity = s.mine ? 1 : 0; }
+    if (!one) { const s = stop(); ball.style.transform = `translate3d(${(s.x - s.r).toFixed(2)}px,${(s.y - s.r).toFixed(2)}px,0) scale(${(s.r / 128).toFixed(4)}) translate(128px,128px) rotate(var(--turn,0rad)) translate(-128px,-128px)`; ball.style.opacity = 1; }
   }
   // the full stop on its way. From the first page it leaves early, before the edge of the page reaches it.
-  function stop() { const a = dockOf(L), b = dockOf(R), k = L ? soft(p) : 1 - (1 - p) ** 3; return { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) - Math.sin(Math.PI * p) * H * (L ? .05 : .02), r: mix(a.r, b.r, k), mine: L > 0 || p >= .1 || !(home && home()) }; }
+  function stop() { const a = dockOf(L), b = dockOf(R), k = L ? soft(p) : 1 - (1 - p) ** 3; return { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) - Math.sin(Math.PI * p) * H * (L ? .05 : .02), r: mix(a.r, b.r, k) }; }
   function tick(ms) {
     raf = 0; const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; let busy = false;
     if (go_) { go_.t += (ms - go_.at) / go_.d; go_.at = ms; const k = go_.f(clamp(go_.t)); p = mix(go_.a, go_.b, k); busy = true; if (go_.t >= 1) land(go_.to); }

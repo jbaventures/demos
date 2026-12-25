@@ -1,7 +1,7 @@
 // The figures: porcelain balls standing on the page itself, one of them blue.
 // Every ball is worked out per pixel as a true sphere, and so are the shadow it throws on the page
 // and the light it takes from its neighbours. Nothing is simulated: each figure is a function of time.
-import { clamp, mix, step, easeInOut, TAU } from './scenes.js?8e780893';
+import { clamp, mix, step, easeInOut, TAU } from './math.js?fd32b649';
 
 const VIEW = `uniform vec3 uX, uY, uZ, uT; uniform vec4 uC; uniform vec2 uHalf;`;
 const QUAD = `#version 300 es
