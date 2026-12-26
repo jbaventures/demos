@@ -66,6 +66,9 @@ a{color:inherit}
 .vid{opacity:0;transition:opacity .9s linear}
 .vid.on{opacity:1}
 #crane,#crane2{visibility:hidden}
+/* a phone held upright: the flight is film, laid over the pictures it leaves and reaches */
+.fly{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .5s ease}
+.fly.on{opacity:1;transition:opacity .26s linear}
 .floor{opacity:0;visibility:hidden}
 .floor.on{visibility:visible}
 .film>.veil{z-index:1}
@@ -350,6 +353,16 @@ a{color:inherit}
   .hud-act p{font-size:var(--t-s)}
   .hud-top{gap:8px 12px}.hud .seg button{padding:0 12px}.hud h2{flex-basis:100%}
   .key{flex-basis:100%;gap:2px 16px}
+}
+/* upright phone: the picture is as tall as the screen gets once the browser's bars slide away, so no gap opens under it */
+@media (max-width:860px) and (max-aspect-ratio:21/25){
+  .film,.film2{height:100vh;height:100lvh}
+  .opening,.still .opening{height:226vh;height:calc(190lvh + 36svh)}
+  .opening.long,.still .opening.long{height:460vh;height:460svh}
+  .build,.still .build{height:620vh;height:620svh}
+  .title{bottom:calc(100lvh - 100svh + clamp(28px,7svh,64px))}
+  .hud-low{bottom:calc(100lvh - 100svh + clamp(20px,3.4svh,38px))}
+  .steps{bottom:calc(100lvh - 100svh + 28px)}
 }
 @media (max-height:640px) and (min-width:861px){
   .title h1,.title h2{font-size:clamp(38px,8.4vh,64px)}
