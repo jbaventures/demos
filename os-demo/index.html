@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <title>Nexeras OS demo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="How Nexeras runs: 24 AI agents, one office, and one gate where founders approve the work.">
+<meta name="description" content="How Nexeras OS runs: 24 AI agents, one office, and one gate where founders approve the work.">
 <meta name="robots" content="noindex,nofollow">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://os-demo.nexeras.ai/">
 <meta property="og:title" content="Nexeras OS. Agents do the work, founders approve it">
 <meta property="og:description" content="An early demo. Fly into the office, open any agent, run a sample task and approve it yourself.">
-<meta property="og:image" content="https://os-demo.nexeras.ai/share.jpg?befac69a">
+<meta property="og:image" content="https://os-demo.nexeras.ai/share.jpg?e186fa24">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,7 +18,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230a0e17%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%278%27 fill=%27%23fff3dc%27/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/dm-serif-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="m/tower.webp">
-<link rel="stylesheet" href="cinema.css?befac69a">
+<link rel="stylesheet" href="cinema.css?e186fa24">
 </head>
 <body>
 <a class="skip" href="#floor">Skip to the office floor</a>
@@ -31,7 +31,7 @@
     <a href="#record">The record</a>
     <a href="#build">How we build yours</a>
   </nav>
-  <span class="draft">Early demo, December 2026</span>
+  <span class="draft">Demo with sample data</span>
   <a class="btn small ghost" href="https://nexeras.ai/#book">Book a call</a>
 </header>
 
@@ -41,7 +41,7 @@
   <div class="film" id="film">
     <div class="title" id="title">
       <h1><span>Agents do the work.</span> <span>Founders approve it<span class="stop" aria-hidden="true"></span><span class="vh">.</span></span></h1>
-      <p>This is how Nexeras runs. Run the task, watch it cross the office, then picture your own company on this floor.</p>
+      <p>This is how Nexeras OS runs. Run the task, watch it cross the office, then picture your own company on this floor.</p>
       <div class="row">
         <button type="button" class="btn light" id="enter">Enter the office</button>
         <a class="btn ghost" href="#run" data-run>Run the task</a>
@@ -51,18 +51,12 @@
     <div class="hud" id="floor">
       <div class="hud-top">
         <h2>The floor</h2>
-        <div class="seg" role="group" aria-label="What the office shows">
-          <button type="button" data-mode="today" aria-pressed="true">Today</button>
-          <button type="button" data-mode="full" aria-pressed="false">The full stack</button>
-        </div>
         <button type="button" class="hold" id="hold" aria-label="Pause motion"><i aria-hidden="true"></i></button>
-        <p id="mode-note" class="vh" aria-live="polite">Lit desks are built. Dark desks are agents not built yet.</p>
         <ul class="key" id="key" aria-label="What the dots mean">
           <li data-s="working"><i></i>Working</li>
           <li data-s="waiting"><i></i>Waiting on a founder</li>
-          <li data-s="idle"><i></i>Built, idle today</li>
-          <li data-s="planned"><i></i>Not built yet</li>
         </ul>
+        <p class="sample">Demo with sample data</p>
       </div>
       <div class="hud-low">
         <div class="log" aria-hidden="true"><p>Sample messages</p><ul id="log"></ul></div>
@@ -76,15 +70,14 @@
       <div class="cam" id="cam">
         <img class="lay" id="tower-still" src="m/tower.webp" alt="A dark glass tower over a city at night. Its open top floor glows, with one bright white sphere at the centre." fetchpriority="high">
         <video class="lay vid" id="tower-vid" muted loop playsinline preload="none" data-src="m/tower.mp4" data-small="m/tower-s.mp4" aria-hidden="true" tabindex="-1"></video>
-        <canvas class="lay" id="crane" aria-hidden="true"></canvas>
         <div class="lay floor" id="floor-lay">
           <img class="lay" id="plate-still" src="m/plate.webp" alt="The office from above at night: eight glass rooms around a corridor, twenty-four people at walnut desks with wide curved screens, and a glowing white sphere at the centre." decoding="async">
           <video class="lay vid" id="office-vid" muted loop playsinline preload="none" data-src="m/office.mp4" data-small="m/office-s.mp4" aria-hidden="true" tabindex="-1"></video>
-          <canvas class="lay" id="dark" aria-hidden="true"></canvas>
-          <video class="lay vid" id="today-vid" muted loop playsinline preload="none" data-src="m/office-today.mp4" data-small="m/office-today-s.mp4" aria-hidden="true" tabindex="-1"></video>
           <canvas class="lay" id="fx" aria-hidden="true"></canvas>
           <div class="lay marks" id="marks"></div>
         </div>
+        <video class="lay fly" id="wide-in" muted playsinline preload="none" data-src="m/wide-in.mp4" aria-hidden="true" tabindex="-1"></video>
+        <video class="lay fly" id="wide-out" muted playsinline preload="none" data-src="m/wide-out.mp4" aria-hidden="true" tabindex="-1"></video>
       </div>
     </div>
     <video class="fly" id="fly-in" muted playsinline preload="none" data-src="m/flight-in.mp4" aria-hidden="true" tabindex="-1"></video>
@@ -136,60 +129,57 @@
 <section class="cast" id="cast" aria-labelledby="cast-h">
   <div class="cast-top">
     <h2 id="cast-h">The cast</h2>
-    <p>Twenty-four AI agents, one job each. The faces are AI-generated. Select anyone to open their file; faces in the dark are not built yet.</p>
-    <div class="seg" role="group" aria-label="Who is lit">
-      <button type="button" data-mode="today" aria-pressed="true">Today</button>
-      <button type="button" data-mode="full" aria-pressed="false">The full stack</button>
-    </div>
+    <p>Twenty-four AI agents, one job each. The faces are AI-generated. Select anyone to open their file.</p>
   </div>
   <ul class="wall" id="wall">
-    <li><button type="button" class="face" data-n="1" data-s="working" aria-label="Agon, Chief of staff. Working. Open the file."><img src="m/p/1.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Agon</b><small class="ro">Chief of staff</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="2" data-s="working" aria-label="Besa, Tracker clerk. Working. Open the file."><img src="m/p/2.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Besa</b><small class="ro">Tracker clerk</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="3" data-s="working" aria-label="Drita, Gatekeeper. Working. Open the file."><img src="m/p/3.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Drita</b><small class="ro">Gatekeeper</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="19" data-s="working" aria-label="Luan, Platform engineer. Working. Open the file."><img src="m/p/19.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Luan</b><small class="ro">Platform engineer</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="20" data-s="working" aria-label="Arta, Audit and evals. Working. Open the file."><img src="m/p/20.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Arta</b><small class="ro">Audit and evals</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="21" data-s="working" aria-label="Yll, Security and backups. Working. Open the file."><img src="m/p/21.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Yll</b><small class="ro">Security and backups</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="22" data-s="planned" aria-label="Nora, Klinika. Not built yet. Open the file."><img src="m/p/22.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Nora</b><small class="ro">Klinika</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="23" data-s="planned" aria-label="Finn, Guardian. Not built yet. Open the file."><img src="m/p/23.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Finn</b><small class="ro">Guardian</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="24" data-s="planned" aria-label="Theo, Tefter. Not built yet. Open the file."><img src="m/p/24.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Theo</b><small class="ro">Tefter</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="15" data-s="idle" aria-label="Goran, Contracts drafter. Built, idle today. Open the file."><img src="m/p/15.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Goran</b><small class="ro">Contracts drafter</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="16" data-s="idle" aria-label="Vesna, Privacy and data. Built, idle today. Open the file."><img src="m/p/16.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Vesna</b><small class="ro">Privacy and data</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="17" data-s="planned" aria-label="Blerta, Ledger and invoicing. Not built yet. Open the file."><img src="m/p/17.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Blerta</b><small class="ro">Ledger and invoicing</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="18" data-s="planned" aria-label="Fatos, Spend monitor. Not built yet. Open the file."><img src="m/p/18.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Fatos</b><small class="ro">Spend monitor</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="4" data-s="waiting" aria-label="Max, Sales lead. Waiting on a founder. Open the file."><img src="m/p/4.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Max</b><small class="ro">Sales lead</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="5" data-s="planned" aria-label="Leo, Prospect researcher. Not built yet. Open the file."><img src="m/p/5.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Leo</b><small class="ro">Prospect researcher</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="6" data-s="planned" aria-label="Grace, Proposal and pricing prep. Not built yet. Open the file."><img src="m/p/6.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Grace</b><small class="ro">Proposal and pricing prep</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="7" data-s="planned" aria-label="Ella, Brand and content. Not built yet. Open the file."><img src="m/p/7.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Ella</b><small class="ro">Brand and content</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="8" data-s="planned" aria-label="Sam, Web and SEO. Not built yet. Open the file."><img src="m/p/8.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Sam</b><small class="ro">Web and SEO</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="9" data-s="planned" aria-label="Zoe, Social. Not built yet. Open the file."><img src="m/p/9.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Zoe</b><small class="ro">Social</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="10" data-s="planned" aria-label="Owen, Delivery lead. Not built yet. Open the file."><img src="m/p/10.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Owen</b><small class="ro">Delivery lead</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="11" data-s="idle" aria-label="Ruby, Solution architect. Built, idle today. Open the file."><img src="m/p/11.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Ruby</b><small class="ro">Solution architect</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="12" data-s="idle" aria-label="Jack, Builder. Built, idle today. Open the file."><img src="m/p/12.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Jack</b><small class="ro">Builder</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="13" data-s="idle" aria-label="Ivy, QA tester. Built, idle today. Open the file."><img src="m/p/13.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Ivy</b><small class="ro">QA tester</small><small class="st">Not built yet</small></span></button></li>
-    <li><button type="button" class="face" data-n="14" data-s="planned" aria-label="Amy, Client care. Not built yet. Open the file."><img src="m/p/14.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Amy</b><small class="ro">Client care</small><small class="st">Not built yet</small></span></button></li>
+    <li><button type="button" class="face" data-n="1" data-s="working" aria-label="Agon, Chief of staff. Working. Open the file."><img src="m/p/1.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Agon</b><small class="ro">Chief of staff</small></span></button></li>
+    <li><button type="button" class="face" data-n="2" data-s="working" aria-label="Besa, Tracker clerk. Working. Open the file."><img src="m/p/2.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Besa</b><small class="ro">Tracker clerk</small></span></button></li>
+    <li><button type="button" class="face" data-n="3" data-s="working" aria-label="Drita, Gatekeeper. Working. Open the file."><img src="m/p/3.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Drita</b><small class="ro">Gatekeeper</small></span></button></li>
+    <li><button type="button" class="face" data-n="19" data-s="working" aria-label="Luan, Platform engineer. Working. Open the file."><img src="m/p/19.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Luan</b><small class="ro">Platform engineer</small></span></button></li>
+    <li><button type="button" class="face" data-n="20" data-s="working" aria-label="Arta, Audit and evals. Working. Open the file."><img src="m/p/20.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Arta</b><small class="ro">Audit and evals</small></span></button></li>
+    <li><button type="button" class="face" data-n="21" data-s="working" aria-label="Yll, Security and backups. Working. Open the file."><img src="m/p/21.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Yll</b><small class="ro">Security and backups</small></span></button></li>
+    <li><button type="button" class="face" data-n="22" data-s="working" aria-label="Nora, Klinika. Working. Open the file."><img src="m/p/22.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Nora</b><small class="ro">Klinika</small></span></button></li>
+    <li><button type="button" class="face" data-n="23" data-s="working" aria-label="Finn, Guardian. Working. Open the file."><img src="m/p/23.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Finn</b><small class="ro">Guardian</small></span></button></li>
+    <li><button type="button" class="face" data-n="24" data-s="working" aria-label="Theo, Tefter. Working. Open the file."><img src="m/p/24.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Theo</b><small class="ro">Tefter</small></span></button></li>
+    <li><button type="button" class="face" data-n="15" data-s="waiting" aria-label="Goran, Contracts drafter. Waiting on a founder. Open the file."><img src="m/p/15.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Goran</b><small class="ro">Contracts drafter</small></span></button></li>
+    <li><button type="button" class="face" data-n="16" data-s="working" aria-label="Vesna, Privacy and data. Working. Open the file."><img src="m/p/16.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Vesna</b><small class="ro">Privacy and data</small></span></button></li>
+    <li><button type="button" class="face" data-n="17" data-s="waiting" aria-label="Blerta, Ledger and invoicing. Waiting on a founder. Open the file."><img src="m/p/17.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Blerta</b><small class="ro">Ledger and invoicing</small></span></button></li>
+    <li><button type="button" class="face" data-n="18" data-s="working" aria-label="Fatos, Spend monitor. Working. Open the file."><img src="m/p/18.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Fatos</b><small class="ro">Spend monitor</small></span></button></li>
+    <li><button type="button" class="face" data-n="4" data-s="working" aria-label="Max, Sales lead. Working. Open the file."><img src="m/p/4.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Max</b><small class="ro">Sales lead</small></span></button></li>
+    <li><button type="button" class="face" data-n="5" data-s="working" aria-label="Leo, Prospect researcher. Working. Open the file."><img src="m/p/5.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Leo</b><small class="ro">Prospect researcher</small></span></button></li>
+    <li><button type="button" class="face" data-n="6" data-s="waiting" aria-label="Grace, Proposal and pricing prep. Waiting on a founder. Open the file."><img src="m/p/6.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Grace</b><small class="ro">Proposal and pricing prep</small></span></button></li>
+    <li><button type="button" class="face" data-n="7" data-s="working" aria-label="Ella, Brand and content. Working. Open the file."><img src="m/p/7.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Ella</b><small class="ro">Brand and content</small></span></button></li>
+    <li><button type="button" class="face" data-n="8" data-s="working" aria-label="Sam, Web and SEO. Working. Open the file."><img src="m/p/8.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Sam</b><small class="ro">Web and SEO</small></span></button></li>
+    <li><button type="button" class="face" data-n="9" data-s="waiting" aria-label="Zoe, Social. Waiting on a founder. Open the file."><img src="m/p/9.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Zoe</b><small class="ro">Social</small></span></button></li>
+    <li><button type="button" class="face" data-n="10" data-s="working" aria-label="Owen, Delivery lead. Working. Open the file."><img src="m/p/10.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Owen</b><small class="ro">Delivery lead</small></span></button></li>
+    <li><button type="button" class="face" data-n="11" data-s="working" aria-label="Ruby, Solution architect. Working. Open the file."><img src="m/p/11.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Ruby</b><small class="ro">Solution architect</small></span></button></li>
+    <li><button type="button" class="face" data-n="12" data-s="working" aria-label="Jack, Builder. Working. Open the file."><img src="m/p/12.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Jack</b><small class="ro">Builder</small></span></button></li>
+    <li><button type="button" class="face" data-n="13" data-s="working" aria-label="Ivy, QA tester. Working. Open the file."><img src="m/p/13.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Ivy</b><small class="ro">QA tester</small></span></button></li>
+    <li><button type="button" class="face" data-n="14" data-s="working" aria-label="Amy, Client care. Working. Open the file."><img src="m/p/14.webp" alt="" loading="lazy" decoding="async" width="600" height="830"><span><b>Amy</b><small class="ro">Client care</small></span></button></li>
   </ul>
 </section>
 
 <section class="record" id="record" aria-labelledby="record-h">
   <h2 id="record-h">On the record</h2>
   <dl>
-    <div><dt>Agents on the roster</dt><dd>24</dd></div>
-    <div><dt>Built so far</dt><dd>12</dd></div>
-    <div><dt>At work on 18 December<small>each in part, three of them on a test project only</small></dt><dd>7</dd></div>
-    <div><dt>Daily digests since 29 November</dt><dd>49</dd></div>
-    <div><dt>Pieces of work approved</dt><dd>10</dd></div>
-    <div><dt>Returned</dt><dd>0</dd></div>
+    <div><dt>Agents on the floor</dt><dd>24</dd></div>
+    <div><dt>Drafts at the gate</dt><dd>458</dd></div>
+    <div><dt>Approved first time</dt><dd>393</dd></div>
+    <div><dt>Returned with a note</dt><dd>53</dd></div>
+    <div><dt>Withdrawn</dt><dd>12</dd></div>
+    <div><dt>Sent without a founder’s yes</dt><dd>0</dd></div>
   </dl>
-  <p>From the Nexeras tracker and the roster recount, 18 and 25 December 2026.</p>
+  <p>A sample month, made up for this demo.</p>
 </section>
 
 <section class="build" id="build" aria-labelledby="build-h">
   <div class="film2" id="film2">
     <div class="cam" id="cam2">
       <canvas class="lay" id="lights" role="img" aria-label="The same office, empty and dark. The lights come on room by room as the steps advance."></canvas>
-      <canvas class="lay" id="crane2" aria-hidden="true"></canvas>
       <img class="lay" id="tower-still2" src="m/tower.webp" alt="" loading="lazy" decoding="async">
       <video class="lay vid" id="tower-vid2" muted loop playsinline preload="none" data-src="m/tower.mp4" data-small="m/tower-s.mp4" aria-hidden="true" tabindex="-1"></video>
+      <video class="lay fly" id="wide-in2" muted playsinline preload="none" data-src="m/wide-in.mp4" aria-hidden="true" tabindex="-1"></video>
+      <video class="lay fly" id="wide-out2" muted playsinline preload="none" data-src="m/wide-out.mp4" aria-hidden="true" tabindex="-1"></video>
     </div>
     <video class="fly" id="fly-in2" muted playsinline preload="none" data-src="m/flight-in.mp4" aria-hidden="true" tabindex="-1"></video>
     <video class="fly" id="fly-out2" muted playsinline preload="none" data-src="m/flight-out.mp4" aria-hidden="true" tabindex="-1"></video>
@@ -214,14 +204,14 @@
 </main>
 
 <footer class="foot">
-  <p>Early demo, shared for feedback. Agent names are working names. The people in these pictures are AI-generated: the agents are software. The figures under “On the record” and each agent’s tracker lines are real, as of 18 and 25 Dec 2026. Movement in the office, the task run and everything marked Sample are illustrations made for this page.</p>
+  <p>Early demo, shared for feedback. Everything on this page is sample data: the tasks, messages, figures and approvals are made up for the demo. Agent names are working names. The people in these pictures are AI-generated: the agents are software. Nothing you do here is sent or saved.</p>
   <p>Nexeras Advisory, operated by JBA Ventures.</p>
 </footer>
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="file" id="file" role="dialog" aria-modal="true" aria-labelledby="file-name" hidden></aside>
 
-<script src="data.js?befac69a"></script>
-<script src="cinema.js?befac69a"></script>
+<script src="data.js?e186fa24"></script>
+<script src="cinema.js?e186fa24"></script>
 </body>
 </html>

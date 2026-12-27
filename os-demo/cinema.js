@@ -15,8 +15,8 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var B = D.base || ''; // where the pictures live: beside the page, or /film/ in the app
   var A = D.agents, byN = {}; A.forEach(function (a) { byN[a.n] = a; });
-  var STATE = { working: 'Working', waiting: 'Waiting on a founder', idle: 'Built, idle today', planned: 'Not built yet' };
-  var LW = 1600, LH = 900, mode = 'today', vw = 0, vh = 0, held = false;
+  var STATE = { working: 'Working', waiting: 'Waiting on a founder' };
+  var LW = 1600, LH = 900, vw = 0, vh = 0, held = false;
   var narrow = function () { return vw <= 860; };
 
   /* ---------- projection: floor plan metres to picture position ---------- */
@@ -34,35 +34,8 @@
   }
   function pause(v) { if (v && !v.paused) v.pause(); }
 
-  /* ---------- crane frames, shared by the opening and the closing ---------- */
-  var N = D.frames, frames = new Array(N), asked = false;
-  function frameUrl(i) { return D.framePath.replace('#', ('00' + i).slice(-3)); }
-  function loadFrames() {
-    if (asked || lite) return; asked = true;
-    var order = [], seen = {}, busy = 0, at = 0;
-    (narrow() ? [12, 6, 2] : [12, 6, 3, 1]).forEach(function (s) { for (var i = 0; i < N; i += s) if (!seen[i]) { seen[i] = 1; order.push(i); } });
-    if (!seen[N - 1]) order.unshift(N - 1);
-    (function next() {
-      while (busy < 6 && at < order.length) (function (i) {
-        busy++; var im = new Image(); im.decoding = 'async';
-        im.onload = function () { frames[i] = im; busy--; next(); }; im.onerror = function () { busy--; next(); }; im.src = frameUrl(i);
-      })(order[at++]);
-    })();
-  }
-  // blend the two loaded frames either side of f, so gaps (or half the set on a phone) still move smoothly
-  function drawFrame(cv, f) {
-    var a = clamp(Math.floor(f), 0, N - 1), b = clamp(Math.ceil(f), 0, N - 1);
-    while (a >= 0 && !frames[a]) a--; while (b < N && !frames[b]) b++;
-    if (a < 0 && b >= N) return false; if (a < 0) a = b; if (b >= N) b = a;
-    var c = cv.getContext('2d'), im = frames[a], t = b > a ? (f - a) / (b - a) : 0;
-    if (cv.width !== im.naturalWidth) { cv.width = im.naturalWidth; cv.height = im.naturalHeight; }
-    c.globalAlpha = 1; c.drawImage(im, 0, 0); if (t > 0.02) { c.globalAlpha = t; c.drawImage(frames[b], 0, 0); c.globalAlpha = 1; }
-    return true;
-  }
-
-  /* ---------- on a phone held upright the flight is film: one swipe, however small, flies the whole way ---------- */
-  var upright = window.matchMedia('(max-width:860px) and (max-aspect-ratio:21/25)');
-  function phone() { return upright.matches && reel; }
+  /* ---------- the flight is film: the slightest scroll, by finger, wheel or key, flies the whole way ---------- */
+  var upright = window.matchMedia('(max-width:860px) and (max-aspect-ratio:21/25)'); // a phone held upright gets the tall cut of the film, everything else the wide one
   var FLY = { t: 3.6, a: 0.1, b: 0.5, from: 935 / LW, to: 645 / LW }; // seconds, start and landing shares, and the middle of the tall picture at each end
   function pace(u) { // how far along the camera is after u of the time, as the film was cut
     var a = FLY.a, b = FLY.b, f = function (x) { return x * x * x * (1 - x / 2); }, r = u < a ? a * f(u / a) : Math.min(u, 1 - b) - a / 2;
@@ -72,7 +45,7 @@
   // the whole film is fetched before it is needed, so it starts on the swipe and never waits for the network halfway
   var reels = {};
   function film1(v) {
-    if (lite) return Promise.reject(); if (v.ready) return v.ready; var url = v.dataset.src;
+    if (lite || !reel) return Promise.reject(); if (v.ready) return v.ready; var url = v.dataset.src;
     var got = reels[url] || (reels[url] = (window.fetch ? fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }) : Promise.reject()).catch(function () { return url; }));
     return (v.ready = got.then(function (src) {
       return new Promise(function (ok, no) {
@@ -84,24 +57,24 @@
   }
   function painted(v, cb) { var t0 = v.currentTime; (function look() { if (!v.paused && v.readyState > 1 && v.currentTime > t0 + 0.015) cb(); else if (!v.ended) requestAnimationFrame(look); })(); }
   // k runs from 0, the tower, to 1, the office. want() says where to end up; it can change its mind in mid-air
-  function Rail(inn, out, at) {
-    var r = { k: at, to: at, g: at, v: null, since: 0, busy: false, slide: false, before: null }, turn = 0;
-    function off(v) { v.classList.remove('on'); v.pause(); }
+  function Rail(at) {
+    var r = { inn: null, out: null, k: at, to: at, g: at, v: null, since: 0, busy: false, slide: false, before: null }, turn = 0;
+    function off(v) { if (v) { v.classList.remove('on'); v.pause(); } }
     function fly(g, id) {
-      var v = g ? inn : out, flat = function () { if (id === turn && !r.v) { r.slide = true; wakeLoop(); } };
-      if (lite) { flat(); return; } // less motion or less data asked for: a fade through the dark, no flight
+      var v = g ? r.inn : r.out, flat = function () { if (id === turn && !r.v) { r.slide = true; wakeLoop(); } };
+      if (lite || !reel) { flat(); return; } // less motion or less data asked for: a fade through the dark, no flight
       setTimeout(flat, 5000); // no film by then: the same fade
       film1(v).then(function () {
         if (id !== turn || r.slide) return; v.currentTime = paceAt(g ? r.k : 1 - r.k) * FLY.t;
         var p = v.play(); if (p && p.catch) p.catch(flat); // a phone saving its battery may refuse to play
-        painted(v, function () { if (id !== turn || r.slide) return; off(g ? out : inn); v.classList.add('on'); r.v = v; r.g = g; r.since = performance.now(); wakeLoop(); });
+        painted(v, function () { if (id !== turn || r.slide) return; off(g ? r.out : r.inn); v.classList.add('on'); r.v = v; r.g = g; r.since = performance.now(); wakeLoop(); });
       }, flat);
     }
     r.want = function (g) {
       if (g === r.to) return; r.to = g; r.busy = true; r.slide = false; var id = ++turn, go = function () { if (id === turn) fly(g, id); };
       if (r.before && !r.v) r.before(g, go); else go(); wakeLoop();
     };
-    r.clear = function () { r.v = null; off(inn); off(out); };
+    r.clear = function () { r.v = null; off(r.inn); off(r.out); };
     r.set = function (g) { turn++; r.k = r.to = r.g = g; r.busy = r.slide = false; r.clear(); };
     r.step = function (dt) {
       if (r.slide) { r.k = clamp(r.k + (r.to ? dt : -dt) / 1.2, 0, 1); if (r.k === r.to) { r.slide = r.busy = false; r.g = r.to; } return true; }
@@ -116,8 +89,8 @@
 
   /* ---------- elements ---------- */
   var film = $('#film'), pan = $('#pan'), cam = $('#cam'), opening = $('#opening'), title = $('#title'), hud = $('#floor'), floorLay = $('#floor-lay');
-  var crane = $('#crane'), towerVid = $('#tower-vid'), officeVid = $('#office-vid'), todayVid = $('#today-vid'), marks = $('#marks'), fx = $('#fx'), dark = $('#dark');
-  var build = $('#build'), cam2 = $('#cam2'), lights = $('#lights'), crane2 = $('#crane2'), towerVid2 = $('#tower-vid2'), towerStill2 = $('#tower-still2');
+  var towerVid = $('#tower-vid'), officeVid = $('#office-vid'), marks = $('#marks'), fx = $('#fx');
+  var build = $('#build'), cam2 = $('#cam2'), lights = $('#lights'), towerVid2 = $('#tower-vid2'), towerStill2 = $('#tower-still2');
   var veil2 = $('#veil2'), veil3 = $('#veil3'), stepsBox = $('#steps-box'), end = $('#end'), stepEls = $$('#steps li');
   var focus = null, box = { w: 0, h: 0 }, panned = false;
 
@@ -125,8 +98,8 @@
     vw = root.clientWidth; vh = film.clientHeight || window.innerHeight;
     var s = Math.max(vw / 16, vh / 9); box.w = s * 16; box.h = s * 9;
     [cam, cam2].forEach(function (c) { c.style.width = box.w + 'px'; c.style.height = box.h + 'px'; });
-    var ph = phone(); if (ph !== op.phone) handOver(ph);
-    pan.style.overflowX = narrow() && (!ph || op.landed) ? 'auto' : 'hidden'; if (ph && !panned) pan.scrollLeft = seatX(op.under);
+    if (upright.matches !== op.tall) cut(upright.matches);
+    pan.style.overflowX = narrow() && op.landed ? 'auto' : 'hidden'; if (narrow() && !panned) pan.scrollLeft = seatX(op.under);
     marks.classList.toggle('dots', box.w < 1080);
     fxSize(); place(); wakeLoop();
   }
@@ -143,98 +116,99 @@
     marks.style.setProperty('--inv', (1 / Math.sqrt(z)).toFixed(3));
   }
 
-  /* ---------- opening: scroll flies the camera ---------- */
-  var op = { p: 0, f: 0, t: 0, fx: 0.62, landed: false, seen: true };
+  /* ---------- opening: a small scroll starts the flight, the film does the rest ---------- */
+  var op = { p: 0, fx: 0.62, landed: false, seen: true, under: 0, armed: true, u: 0, free: 0 };
+  var rail = Rail(0), rail2 = Rail(1);
   function readScroll() {
     var r = opening.getBoundingClientRect(); op.p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1); op.seen = r.bottom > 0;
-    op.t = glide(ramp(op.p, 0.03, 0.76)) * (N - 1);
     var b = build.getBoundingClientRect(); bd.p = clamp(-b.top / Math.max(1, b.height - vh), 0, 1); bd.seen = b.top < vh * 1.4 && b.bottom > 0; bd.near = b.top < vh * 3;
   }
-  function stepOpening(dt) {
-    var before = op.f;
-    if (lite) op.f = op.p > 0.45 ? N - 1 : 0; else { op.f += (op.t - op.f) * (1 - Math.exp(-dt * 8)); if (Math.abs(op.t - op.f) < 0.01) op.f = op.t; }
-    var k = op.f / (N - 1), u = lite ? (op.p > 0.45 ? 1 : 0) : ramp(op.p, 0.015, 0.17);
-    title.style.opacity = (1 - u).toFixed(3); title.style.visibility = u > 0.98 ? 'hidden' : 'visible';
-    title.style.translate = '0 ' + (-u * 46).toFixed(1) + 'px';
-    op.fx = lerp(narrow() ? 0.62 : 0.3, narrow() ? 0.36 : 0.5, soft(k));
-    var moving = op.f > 0.02 && op.f < N - 1.01;
-    if (!lite && (op.f !== before || !op.drawn) && op.f > 0.02) op.drawn = drawFrame(crane, op.f);
-    crane.style.visibility = !lite && op.f > 0.02 && op.drawn ? 'visible' : 'hidden';
-    var land = lite ? (op.p > 0.45 ? 1 : 0) : ramp(op.f, N - 3.2, N - 1.05);
-    floorLay.style.opacity = land.toFixed(3); floorLay.classList.toggle('on', land > 0);
-    var landed = land >= 0.98; if (landed !== op.landed) { op.landed = landed; hud.classList.toggle('on', landed); film.classList.toggle('landed', landed); if (landed) wakeLoop(); }
-    film.style.setProperty('--veil', (1 - soft(clamp(k * 2.4, 0, 1))).toFixed(3));
-    if (op.seen && op.f < 1 && !doc.hidden && !held) play(towerVid); else pause(towerVid);
-    if (op.seen && land > 0 && !doc.hidden && !held) { if (showToday) play(todayVid); else play(officeVid); } else { pause(officeVid); pause(todayVid); if (op.seen && op.f > N * 0.35 && !lite) wake(showToday ? todayVid : officeVid); }
-    if (!focus && !film.classList.contains('zoom')) {
-      if (narrow()) { if (!op.landed || !panned) pan.scrollLeft = (box.w - vw) * op.fx; place(); } else { cam.style.transition = 'none'; place(); }
-    }
-    return moving || Math.abs(op.t - op.f) > 0.01;
+  // where the picture sits on a screen narrower than it, over the tower (0) and over the office (1)
+  function seatX(b) { return op.tall ? (b ? FLY.to : FLY.from) * box.w - vw / 2 : (box.w - vw) * lerp(0.62, 0.36, b); }
+  function lay(b) { op.under = b; floorLay.style.opacity = b; floorLay.classList.toggle('on', !!b); if (narrow()) { panned = false; pan.scrollLeft = seatX(b); } }
+  function cut(t) { // the page was opened, or the phone turned: take the cut of the film that fits
+    op.tall = t; stretch(false);
+    [rail, rail2].forEach(function (r, i) { var e = i ? '2' : ''; r.clear(); r.inn = $((t ? '#fly-in' : '#wide-in') + e); r.out = $((t ? '#fly-out' : '#wide-out') + e); });
+    rail.set(op.landed || window.pageYOffset > vh * 0.5 ? 1 : 0); rail2.set(1); op.armed = true; op.u = rail.to; op.fx = -1; lay(rail.to); film1(rail.inn).catch(function () {});
   }
-  // the same opening on an upright phone
-  var rail = Rail($('#fly-in'), $('#fly-out'), 0), rail2 = Rail($('#fly-in2'), $('#fly-out2'), 1);
-  op.under = 0; op.armed = true; op.u = 0; op.phone = false;
-  function seatX(b) { return (b ? FLY.to : FLY.from) * box.w - vw / 2; }
-  function lay(b) { op.under = b; floorLay.style.opacity = b; floorLay.classList.toggle('on', !!b); panned = false; pan.scrollLeft = seatX(b); }
-  function handOver(ph) { // the phone was turned
-    op.phone = ph; stretch(false); rail.set(op.landed || window.pageYOffset > vh * 0.5 ? 1 : 0); rail2.set(1); op.armed = true; op.u = rail.to;
-    if (ph) { crane.style.visibility = crane2.style.visibility = 'hidden'; lay(rail.to); film1($('#fly-in')).catch(function () {}); } else { towerStill2.style.opacity = ''; if (op.drawn !== undefined || window.pageYOffset > 4) loadFrames(); }
-  }
-  rail.before = function (g, go) { // looked around the office? come back to the middle before leaving it
-    var x0 = pan.scrollLeft, x1 = seatX(op.under), t0 = performance.now(); if (g || lite || Math.abs(x0 - x1) < 3) { go(); return; }
+  rail.before = function (g, go) { // looked around the office by hand? come back to the middle before leaving it
+    if (g || lite || !narrow()) { go(); return; } var x0 = pan.scrollLeft, x1 = seatX(op.under), t0 = performance.now(); if (Math.abs(x0 - x1) < 3) { go(); return; }
     (function back(t) { var u = clamp((t - t0) / 340, 0, 1); pan.scrollLeft = lerp(x0, x1, soft(u)); if (u < 1) requestAnimationFrame(back); else go(); })(t0);
   };
-  function stepPhone(dt) {
+  function stepOpening(dt) {
     var busy = rail.step(dt), k = rail.k, over = rail.v && performance.now() - rail.since > 300;
     if (rail.slide) { if (!op.sliding) { op.sliding = true; rail.clear(); } if (op.under !== (k > 0.5 ? 1 : 0)) lay(k > 0.5 ? 1 : 0); cam.style.opacity = soft(Math.abs(k - 0.5) * 2).toFixed(3); }
     else if (over && op.under !== rail.g) lay(rail.g);
     if (!rail.busy) { if (op.sliding) { op.sliding = false; cam.style.opacity = ''; } if (op.under !== rail.to || floorLay.style.opacity !== String(rail.to)) lay(rail.to); if (op.film) { op.film = false; rail.clear(); } } else op.film = true;
     var landed = !rail.busy && rail.to === 1;
-    if (landed !== op.landed) { op.landed = landed; hud.classList.toggle('on', landed); film.classList.toggle('landed', landed); pan.style.overflowX = landed ? 'auto' : 'hidden'; if (landed) { clearTimeout(rest); rest = setTimeout(seat, 60); film1($('#fly-out')).catch(function () {}); if (op.then) { op.then(); op.then = null; } } }
+    if (landed !== op.landed) { op.landed = landed; hud.classList.toggle('on', landed); film.classList.toggle('landed', landed); pan.style.overflowX = landed && narrow() ? 'auto' : 'hidden'; if (landed) { clearTimeout(rest); rest = setTimeout(seat, 60); film1(rail.out).catch(function () {}); if (op.then) { op.then(); op.then = null; } } }
     var gone = rail.to === 1 || k > 0.16 ? 1 : 0; op.u = clamp(op.u + clamp(gone - op.u, -dt / 0.5, dt / 0.3), 0, 1);
     title.style.opacity = (1 - op.u).toFixed(3); title.style.visibility = op.u > 0.98 ? 'hidden' : 'visible'; title.style.translate = still ? '' : '0 ' + (-op.u * 46).toFixed(1) + 'px';
-    film.style.setProperty('--veil', (1 - soft(clamp(k * 2.4, 0, 1))).toFixed(3)); op.f = k * (N - 1);
+    film.style.setProperty('--veil', (1 - soft(clamp(k * 2.4, 0, 1))).toFixed(3));
+    if (!op.tall) { // the wide film lies in the picture itself, so both drift together
+      var fx = narrow() ? 0 : lerp(0.3, 0.5, soft(k)); if (narrow()) { if (!panned && rail.busy) pan.scrollLeft = seatX(soft(k)); } else if (fx !== op.fx && !focus) { op.fx = fx; cam.style.transition = 'none'; place(); }
+    }
     var show = op.seen && !doc.hidden && !held;
-    if (show && !over && op.under === 0 && !rail.slide && (lite || $('#fly-in').readyState > 0 || performance.now() > 4000)) play(towerVid); else pause(towerVid);
-    if (show && rail.to === 1 && k > 0.9) play(showToday ? todayVid : officeVid); else { pause(officeVid); pause(todayVid); if (rail.to === 1 && k > 0.3 && !lite) wake(showToday ? todayVid : officeVid); }
+    if (show && !over && op.under === 0 && !rail.slide && (lite || rail.inn.readyState > 0 || performance.now() > 4000)) play(towerVid); else pause(towerVid);
+    if (show && rail.to === 1 && k > 0.9) play(officeVid); else { pause(officeVid); if (rail.to === 1 && k > 0.3 && !lite) wake(officeVid); }
     return busy || op.u !== gone;
   }
-  // a small swipe is enough to go; the page itself then takes its place at the office, unseen, because the picture is pinned at both
-  var finger = false, rest = 0;
+
+  /* ---------- the slightest scroll goes the whole way; the page then takes its place at the office unseen, because the picture is pinned at both ---------- */
+  var finger = false, rest = 0, lastY = 0;
   function jump(y) { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
+  function floorY() { return opening.offsetTop + Math.round(vh * 0.9); }
+  function free(ms) { op.free = performance.now() + ms; } // the page is on a trip of its own, to a link or an end: let it pass
+  function stretch(on) { if (!!op.long === on) return; op.long = on; opening.classList.toggle('long', on); } // more room to scroll in while the camera is in the air
+  function go1() { op.armed = false; stretch(true); rail.want(1); }
+  function go0() { op.dock = false; op.armed = window.pageYOffset - opening.offsetTop <= 4; stretch(false); rail.want(0); } // already at the top? then the next small scroll counts
   function steer() {
-    if (!op.phone || fileOpen) return; var y = window.pageYOffset - opening.offsetTop, s = floorY() - opening.offsetTop;
-    if (rail.to === 0) { if (!op.armed && (y <= 4 || y > s)) op.armed = true; if (op.armed && y > 6) { op.armed = false; stretch(true); rail.want(1); } }
-    else { if (!op.armed && y >= s - 8) op.armed = true; if (op.armed ? y < s - vh * 0.16 : y <= 1) { op.armed = false; stretch(false); rail.want(0); } }
-    if (op.long && !finger && y > s + 2) jump(opening.offsetTop + s); // a hard flick stops here too
-    clearTimeout(rest); if (!op.armed || op.long) rest = setTimeout(seat, 130);
+    if (fileOpen) return; var top = opening.offsetTop, y = window.pageYOffset - top, s = floorY() - top, was = lastY; lastY = y; clearTimeout(rest);
+    if (performance.now() < op.free) { rest = setTimeout(settle, 160); return; }
+    if (rail.to === 0) {
+      if (was <= 4 && y > s + vh * 0.3) { rail.set(1); op.armed = true; return; } // taken further down in one go
+      if (!op.armed && (y <= 4 || y > s)) op.armed = true; if (op.armed && y > 3) go1();
+    } else {
+      if (!op.armed && y >= s - 8) op.armed = true;
+      var pinned = opening.offsetHeight - vh; if (!op.long && was > pinned && y <= pinned) op.dock = true; // back up from further down: the office is a stop, not a place to fly through
+      if (op.dock && y > 1) { if (!finger && y < s) jump(top + s); } else if (op.armed ? y < s - vh * (op.tall ? 0.16 : 0.05) : y <= 1) go0();
+    }
+    if (op.long && !finger && y > s + 2) jump(top + s); // a hard flick stops here too
+    if (!op.armed || op.long || op.dock) rest = setTimeout(seat, 130);
   }
-  function stretch(on) { if (!!op.long === on) return; op.long = on; opening.classList.toggle('long', on); } // more room to swipe in while the camera is in the air
   function seat() {
-    if (!op.phone || finger || fileOpen || (op.armed && !op.long)) return; var y = window.pageYOffset - opening.offsetTop, s = floorY() - opening.offsetTop;
-    if (rail.to === 1 && (y < s || (op.long && y > s))) jump(opening.offsetTop + s); else if (rail.to === 0 && y > 0 && y < s) jump(opening.offsetTop);
+    if (finger || fileOpen || performance.now() < op.free) return; var top = opening.offsetTop, y = window.pageYOffset - top, s = floorY() - top;
+    if (op.dock) { op.dock = false; if (y < s) jump(top + s); return; } if (op.armed && !op.long) return;
+    if (rail.to === 1 && (y < s || (op.long && y > s))) jump(top + s); else if (rail.to === 0 && y > 0 && y < s) jump(top);
     if (op.long && !rail.busy) stretch(false);
   }
+  function settle() { // after a trip, what is in view decides
+    clearTimeout(rest); if (fileOpen) return; if (performance.now() < op.free) { rest = setTimeout(settle, 120); return; }
+    var y = window.pageYOffset - opening.offsetTop, s = floorY() - opening.offsetTop; lastY = y; op.dock = false; op.armed = true;
+    if (rail.to === 0 && y > 3) { if (y > s + vh * 0.3) rail.set(1); else { go1(); rest = setTimeout(seat, 60); } } else if (rail.to === 1 && y <= 3) go0(); else if (op.long && !rail.busy) stretch(false); wakeLoop();
+  }
   window.addEventListener('touchstart', function () { finger = true; }, { passive: true });
-  ['touchend', 'touchcancel'].forEach(function (e) { window.addEventListener(e, function (ev) { finger = !!(ev.touches && ev.touches.length); if (!finger) { clearTimeout(rest); rest = setTimeout(seat, op.long ? 0 : 130); } }, { passive: true }); });
-  pan.addEventListener('pointerdown', function () { panned = true; }, { passive: true });
-  pan.addEventListener('touchstart', function () { panned = true; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(function (e) { window.addEventListener(e, function (ev) { finger = !!(ev.touches && ev.touches.length); if (!finger) { clearTimeout(rest); rest = setTimeout(performance.now() < op.free ? settle : seat, op.long ? 0 : 130); } }, { passive: true }); });
+  window.addEventListener('wheel', function () { op.free = 0; }, { passive: true });
+  window.addEventListener('keydown', function (e) { if (!fileOpen && (e.key === 'Home' || e.key === 'End' || (e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')))) { free(900); clearTimeout(rest); rest = setTimeout(settle, 950); } });
+  pan.addEventListener('pointerdown', function () { panned = narrow(); }, { passive: true });
+  pan.addEventListener('touchstart', function () { panned = narrow(); }, { passive: true });
 
   var ride = 0;
   function rideTo(y, ms, done) {
-    cancelAnimationFrame(ride); if (still) { window.scrollTo(0, y); if (done) done(); return; }
-    var y0 = window.pageYOffset, t0 = performance.now(), live = true, stop = function () { live = false; };
+    cancelAnimationFrame(ride); free(still ? 300 : ms + 250); if (still) { window.scrollTo(0, y); if (done) done(); return; }
+    var y0 = window.pageYOffset, t0 = performance.now(), live = true, stop = function () { live = false; op.free = 0; };
     ['wheel', 'touchstart', 'keydown'].forEach(function (e) { window.addEventListener(e, stop, { passive: true, once: true }); });
     (function go(t) { if (!live) return; var u = clamp((t - t0) / ms, 0, 1); window.scrollTo(0, lerp(y0, y, glide(u))); if (u < 1) ride = requestAnimationFrame(go); else if (done) done(); })(t0);
   }
-  function floorY() { return opening.offsetTop + (op.phone ? Math.round(vh * 0.9) : (opening.offsetHeight - vh) * (lite ? 0.7 : 0.88)); }
-  function toFloor(ms) {
-    var then = function () { var b = $('.seg button', hud); if (b) b.focus({ preventScroll: true }); };
-    if (op.phone) { op.armed = false; op.then = then; stretch(true); rail.want(1); jump(floorY()); return; }
-    loadFrames(); rideTo(floorY(), ms, then);
+  function toFloor() {
+    var then = function () { var b = $('.hold:not([hidden]),.hud-act a', hud); if (b) b.focus({ preventScroll: true }); };
+    if (rail.to === 1 && !rail.busy) { jump(floorY()); then(); return; } op.then = then; go1(); jump(floorY());
   }
-  $('#enter').addEventListener('click', function () { toFloor(6200); });
-  $$('a[href="#floor"]').forEach(function (l) { l.addEventListener('click', function (e) { e.preventDefault(); if (l.classList.contains('skip') || op.p > 0.88) { if (op.phone) rail.set(1); jump(floorY()); op.f = N - 1; wakeLoop(); } else toFloor(5200); }); });
+  $('#enter').addEventListener('click', toFloor);
+  $$('a[href="#floor"]').forEach(function (l) { l.addEventListener('click', function (e) { e.preventDefault(); if (l.classList.contains('skip') || !op.seen || op.p > 0.99) { free(300); rail.set(1); jump(floorY()); clearTimeout(rest); rest = setTimeout(settle, 350); wakeLoop(); } else toFloor(); }); });
+  $$('a[href="#top"]').forEach(function (l) { l.addEventListener('click', function (e) { e.preventDefault(); free(300); clearTimeout(rest); rest = setTimeout(settle, 350); if (op.seen) go0(); else { stretch(false); rail.set(0); } jump(opening.offsetTop); wakeLoop(); }); });
+  $$('a[href^="#"]:not([href="#floor"]):not([href="#top"])').forEach(function (l) { l.addEventListener('click', function () { free(400); clearTimeout(rest); rest = setTimeout(settle, 450); }); });
 
   /* ---------- soft-edged sprites cut from a plate by a floor-plan shape ---------- */
   function hull(pts) {
@@ -258,36 +232,6 @@
   }
   function picture(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
   var plates = null; function getPlates() { return plates || (plates = Promise.all([picture(B + 'm/plate.webp'), picture(B + 'm/empty.webp')])); }
-
-  /* ---------- today: desks that are not built stay dark ---------- */
-  var unlit = [], unlitDirty = true, showToday = true, swap = 0;
-  function makeUnlit() {
-    if (unlit.length) return; unlit.pending = true;
-    getPlates().then(function (p) {
-      ['w3', 'w5', '5', '6', 'w7', '10', '14'].forEach(function (k) { unlit.push(sprite(p[1], [D.shapes[k]], 18)); });
-      dark.width = LW; dark.height = LH; unlit.forEach(function (s) { s.a = s.to = mode === 'today' ? 1 : 0; }); unlitDirty = true; wakeLoop();
-    }).catch(function () {});
-  }
-  function stepUnlit(dt) {
-    if (!unlit.length) return false; var busy = false;
-    unlit.forEach(function (s) { if (s.wait > 0) { s.wait -= dt; busy = true; return; } if (s.a !== s.to) { s.a = still ? s.to : s.a + clamp(s.to - s.a, -dt * 1.7, dt * 1.7); busy = true; unlitDirty = true; } });
-    if (unlitDirty) { var c = dark.getContext('2d'); c.clearRect(0, 0, LW, LH); unlit.forEach(function (s) { if (s.a > 0) { c.globalAlpha = s.a; c.drawImage(s.c, s.x, s.y); } }); c.globalAlpha = 1; unlitDirty = false; }
-    return busy;
-  }
-  function setMode(m) {
-    mode = m; root.classList.toggle('full', m === 'full');
-    $$('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === m)); });
-    var note = $('#mode-note'); note.classList.toggle('vh', m === 'today'); note.textContent = m === 'today' ? 'Lit desks are built. Dark desks are agents not built yet.' : 'Simulation: the full roster of 24 at work, as designed.';
-    clearTimeout(swap);
-    var fade = function () { unlit.forEach(function (s, i) { s.to = m === 'today' ? 1 : 0; s.wait = i * 0.17; }); wakeLoop(); };
-    if (m === 'full') {
-      if (lite || !reel || !op.landed) { showToday = false; todayVid.classList.remove('on'); fade(); }
-      else { play(officeVid); var t0 = Date.now(); (function ready() { if (mode !== 'full') return; if (officeVid.readyState < 3 && Date.now() - t0 < 2500) { swap = setTimeout(ready, 80); return; } try { officeVid.currentTime = todayVid.currentTime % 8; } catch (e) {} showToday = false; todayVid.classList.remove('on'); pause(todayVid); swap = setTimeout(fade, 350); })(); }
-    } else { fade(); swap = setTimeout(function () { showToday = true; if (op.landed && !lite) { try { todayVid.currentTime = officeVid.currentTime % 8; } catch (e) {} play(todayVid); if (todayVid.readyState > 2) todayVid.classList.add('on'); } }, lite || !reel ? 0 : 2100); }
-    $$('.mk').forEach(function (b) { var a = byN[b.dataset.n]; b.dataset.s = m === 'full' ? 'working' : a.state; });
-    comets = []; nextAt = 0; wakeLoop();
-  }
-  $$('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.mode); }); });
 
   /* ---------- pause everything that loops ---------- */
   var hold = $('#hold'); if (still) hold.hidden = true;
@@ -317,11 +261,9 @@
     for (var i = 0; i < 3; i++) p[i] = v * v * v * c.a[i] + 3 * v * v * u * q1[i] + 3 * v * u * u * q2[i] + u * u * u * c.b[i];
     return p;
   }
-  // Today: only agents at work pass messages, plus the one job that waits at the gate
-  function inPlay(id) { return id === 'gate' || mode === 'full' || byN[id].state === 'working'; }
   function ambient(now) {
-    if (now < nextAt) return; nextAt = now + (mode === 'full' ? 260 + Math.random() * 380 : 520 + Math.random() * 760);
-    var list = D.flows.filter(function (f) { return inPlay(f[1]) && (inPlay(f[0]) || byN[f[0]].state === 'waiting'); }), f = list[Math.floor(Math.random() * list.length)]; if (!f) return;
+    if (now < nextAt) return; nextAt = now + 300 + Math.random() * 460;
+    var f = D.flows[Math.floor(Math.random() * D.flows.length)];
     var jobs = f[0] === 'gate' ? ['Approved', 'Approved', 'Returned with a note'] : byN[f[0]].jobs; send(f[0], f[1], jobs[Math.floor(Math.random() * jobs.length)]);
   }
   var nm = function (id) { return id === 'gate' ? 'The gate' : byN[id].name; };
@@ -355,15 +297,15 @@
   }
 
   /* ---------- how we build yours: lights, then back out to the city ---------- */
-  var bd = { p: 0, f: 0, seen: false, near: false, set: [], base: null, full: null, lv: [], all: 0, on: -1, drawn: false };
+  var bd = { p: 0, seen: false, near: false, set: [], base: null, full: null, all: 0, on: -1 };
   var STAGE = { w1: 1, w2: 1, w3: 2, w4: 2, w5: 2, w6: 2, w7: 3, w8: 3 };
   function makeLights() {
     if (bd.asked) return; bd.asked = true;
     getPlates().then(function (p) { bd.full = p[0]; bd.base = p[1]; bd.set = D.rooms.map(function (r, i) { var s = sprite(p[0], [roomShape(r.id)], 24); s.at = STAGE[r.id]; s.i = i; return s; }); lights.width = LW; lights.height = LH; bd.dirty = true; wakeLoop(); }).catch(function () {});
   }
   function stepBuild(now, dt) {
-    if (bd.near) { makeLights(); if (op.phone) film1($('#fly-out2')).catch(function () {}); else if (!lite) loadFrames(); } if (!bd.seen) { pause(towerVid2); return false; }
-    var t = ramp(bd.p, 0.02, op.phone ? 0.62 : 0.5) * 4, on = bd.p < 0.005 ? 0 : clamp(Math.floor(t), 0, 3), busy = false;
+    if (bd.near && !bd.asked) { makeLights(); film1(rail2.out).catch(function () {}); } if (!bd.seen) { pause(towerVid2); return false; }
+    var t = ramp(bd.p, 0.02, 0.62) * 4, on = bd.p < 0.005 ? 0 : clamp(Math.floor(t), 0, 3), busy = false;
     if (on !== bd.on) { bd.on = on; stepEls.forEach(function (li, i) { li.classList.toggle('on', i <= on); li.classList.toggle('past', i < on); }); bd.set.forEach(function (s) { s.wait = s.at <= on && s.a < 0.1 ? (s.i % 4) * 0.22 : 0; }); }
     bd.set.forEach(function (s) {
       var to = s.at <= on ? 1 : 0; if (s.wait > 0) { s.wait -= dt; busy = true; return; }
@@ -376,21 +318,10 @@
       bd.set.forEach(function (s) { if (s.a <= 0) return; var fl = s.a < 0.6 && !still ? (Math.sin(now / 23 + s.i * 9) > 0.1 ? 1 : 0.45) : 1; c.globalAlpha = s.a * fl; c.drawImage(s.c, s.x, s.y); });
       if (bd.all > 0) { c.globalAlpha = bd.all; c.drawImage(bd.full, 0, 0, LW, LH); } c.globalAlpha = 1; bd.dirty = false;
     }
-    if (op.phone) return stepOut(dt) || busy;
-    var side = 1 - soft(ramp(bd.p, 0.52, 0.62)), out = glide(ramp(bd.p, 0.6, 0.93)) * (N - 1), to2 = N - 1 - out;
-    if (lite) bd.f = bd.p > 0.72 ? 0 : N - 1; else bd.f += (to2 - bd.f) * (1 - Math.exp(-dt * 8)); if (Math.abs(to2 - bd.f) < 0.01) bd.f = to2;
-    if (bd.first === undefined) { bd.first = 1; bd.f = to2; }
-    stepsBox.style.opacity = side.toFixed(3); stepsBox.style.visibility = side < 0.02 ? 'hidden' : 'visible'; veil2.style.opacity = side.toFixed(3);
-    var away = bd.f < N - 1.02; if (away && !lite) bd.drawn = drawFrame(crane2, bd.f); crane2.style.visibility = away && !lite && bd.drawn ? 'visible' : 'hidden';
-    var home = bd.f < 0.6; towerStill2.style.visibility = home ? 'visible' : 'hidden'; if (home && !doc.hidden && !held) play(towerVid2); else { pause(towerVid2); towerVid2.classList.remove('on'); }
-    var fin = lite ? (bd.p > 0.72 ? 1 : 0) : ramp(bd.p, 0.88, 0.97); end.style.opacity = fin.toFixed(3); end.style.visibility = fin < 0.02 ? 'hidden' : 'visible'; end.style.translate = '0 ' + ((1 - fin) * 30).toFixed(1) + 'px';
-    veil3.style.opacity = soft(ramp(bd.f, N * 0.42, 0)).toFixed(3);
-    var fx2 = lerp(narrow() ? 0.62 : 0.3, 0.5, bd.f / (N - 1)), x = -(box.w - vw) * fx2 + (narrow() ? 0 : side * vw * 0.16), y = -(box.h - vh) * 0.5 - (narrow() ? side * vh * 0.16 : 0);
-    cam2.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-    return busy || Math.abs(to2 - bd.f) > 0.01;
+    return stepOut(dt) || busy;
   }
 
-  // the way back out on an upright phone: the same film, the other way
+  // the way back out to the city: the same film, the other way
   function stepOut(dt) {
     var side = 1 - soft(ramp(bd.p, 0.66, 0.74)), here = bd.p > 0.78 ? 0 : bd.p < 0.75 ? 1 : rail2.to;
     if (bd.first === undefined) { bd.first = 1; bd.under = here; rail2.set(here); } else rail2.want(here);
@@ -400,9 +331,10 @@
     stepsBox.style.opacity = side.toFixed(3); stepsBox.style.visibility = side < 0.02 ? 'hidden' : 'visible'; veil2.style.opacity = side.toFixed(3);
     towerStill2.style.visibility = bd.under ? 'hidden' : 'visible'; if (!bd.under && !rail2.busy && !doc.hidden && !held) play(towerVid2); else { pause(towerVid2); towerVid2.classList.remove('on'); }
     var fin = ramp(k, 0.2, 0.03); end.style.opacity = fin.toFixed(3); end.style.visibility = fin < 0.02 ? 'hidden' : 'visible'; end.style.translate = still ? '' : '0 ' + ((1 - fin) * 30).toFixed(1) + 'px';
-    veil3.style.opacity = soft(ramp(k, 0.42, 0)).toFixed(3); bd.f = k * (N - 1);
-    var mid = bd.under ? lerp(FLY.to, 0.5, side) : FLY.from;
-    cam2.style.transform = 'translate(' + (vw / 2 - mid * box.w).toFixed(1) + 'px,' + (-(box.h - vh) * 0.5 - side * vh * 0.16).toFixed(1) + 'px)';
+    veil3.style.opacity = soft(ramp(k, 0.42, 0)).toFixed(3);
+    var x, y = -(box.h - vh) * 0.5 - (narrow() ? side * vh * 0.16 : 0);
+    if (op.tall) x = vw / 2 - (bd.under ? lerp(FLY.to, 0.5, side) : FLY.from) * box.w; else x = -(box.w - vw) * lerp(narrow() ? 0.62 : 0.3, 0.5, soft(k)) + (narrow() ? 0 : side * vw * 0.16);
+    cam2.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
     return busy;
   }
 
@@ -410,14 +342,17 @@
   var looping = false, last = 0;
   function tick(now) {
     var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
-    if (op.phone && !op.seen && rail.busy) { rail.set(rail.to); stepPhone(dt); }
-    var a = op.seen ? (op.phone ? stepPhone(dt) : stepOpening(dt)) : (pause(towerVid), pause(officeVid), pause(todayVid), false), b = op.seen ? stepUnlit(dt) : false, c = stepBuild(now, dt);
+    if (!op.seen && rail.busy) { rail.set(rail.to); stepOpening(dt); }
+    var a = op.seen ? stepOpening(dt) : (pause(towerVid), pause(officeVid), false), c = stepBuild(now, dt);
     var fxOn = op.seen && op.landed && !still && !held && !doc.hidden && !(fileOpen && !focus); if (fxOn) stepFx(now, dt);
-    if (a || b || c || fxOn) requestAnimationFrame(tick); else looping = false;
+    if (a || c || fxOn) requestAnimationFrame(tick); else looping = false;
   }
   function wakeLoop() { if (looping) return; looping = true; last = performance.now(); requestAnimationFrame(tick); }
-  window.addEventListener('scroll', function () { readScroll(); steer(); if (!op.phone && window.pageYOffset > 4) loadFrames(); wakeLoop(); }, { passive: true });
-  window.addEventListener('resize', function () { layout(); readScroll(); wakeLoop(); });
+  window.addEventListener('scroll', function () { readScroll(); steer(); wakeLoop(); }, { passive: true });
+  window.addEventListener('resize', function () { // the office sits lower on a taller window: keep the visitor in it
+    var was = vh, y = window.pageYOffset - opening.offsetTop, inside = rail.to === 1 && y > 3 && y < was * 1.4; layout();
+    if (inside && vh !== was) { free(250); jump(floorY()); clearTimeout(rest); rest = setTimeout(settle, 300); } readScroll(); wakeLoop();
+  });
   doc.addEventListener('visibilitychange', function () { if (!doc.hidden) wakeLoop(); });
 
   /* ---------- the run ---------- */
@@ -465,7 +400,7 @@
   }
   $('#approve').addEventListener('click', function () { decide(true); }); $('#orb-btn').addEventListener('click', function () { decide(true); }); $('#return').addEventListener('click', function () { decide(false); });
   ticks.forEach(function (b, i) { b.addEventListener('click', function () { R.started = true; R.playing = !lite; go(Math.min(i + 1, 4)); requestAnimationFrame(poll); }); });
-  $$('[data-run]').forEach(function (l) { l.addEventListener('click', function (e) { e.preventDefault(); wake(shots.spark.v); var y = run.offsetTop; if (Math.abs(y - window.pageYOffset) > vh * 1.2) window.scrollTo(0, y - (still ? 0 : vh * 0.35)); rideTo(y, 900, function () { startRun(); runBtn.focus({ preventScroll: true }); }); }); });
+  $$('[data-run]').forEach(function (l) { l.addEventListener('click', function (e) { e.preventDefault(); wake(shots.spark.v); stretch(false); free(1300); var y = run.offsetTop; if (Math.abs(y - window.pageYOffset) > vh * 1.2) window.scrollTo(0, y - (still ? 0 : vh * 0.35)); rideTo(y, 900, function () { startRun(); runBtn.focus({ preventScroll: true }); }); }); });
   show('spark'); label();
   if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
     var on = en[0].isIntersecting && en[0].intersectionRatio > 0.55; R.in = on;
@@ -507,26 +442,22 @@
     var ret = Math.max(1, Math.round((100 - first) * 0.8)), wd = 100 - first - ret, unit = K.mins < 1 ? 's' : 'min', base = K.mins < 1 ? K.mins * 60 : K.mins;
     var run14 = []; for (var i = 0; i < 14; i++) run14.push(Math.max(1, Math.round(base * (1.18 - i * 0.018 + (r() - 0.5) * 0.36)))); run14[13] = Math.round(base);
     out += '<section><h3>Last 30 days <small>Sample figures</small></h3><div class="kpis">' + K.k.map(function (q) { return '<div><b>' + esc(q[1]) + '</b><span>' + esc(q[0]) + '</span></div>'; }).join('') + '</div></section>';
-    out += '<section><h3>' + esc(per) + ' per day <small>Sample</small></h3>' + bars(spread(total, 30, r, K.night), per + ' per day') + '</section>';
-    out += '<section><h3>Time per job, in ' + (unit === 's' ? 'seconds' : 'minutes') + ' <small>Sample</small></h3>' + line(run14, unit, 'Time per job') + '</section>';
-    out += '<section><h3>What happened at the gate <small>Sample</small></h3><div class="split">' + [['Approved first time', first], ['Approved after a return', ret], ['Withdrawn', wd]].map(function (q) { return '<div><span>' + q[0] + '</span><i style="width:' + q[1] + '%"></i><b>' + q[1] + '%</b></div>'; }).join('') + '</div></section>';
+    out += '<section><h3>' + esc(per) + ' per day</h3>' + bars(spread(total, 30, r, K.night), per + ' per day') + '</section>';
+    out += '<section><h3>Time per job, in ' + (unit === 's' ? 'seconds' : 'minutes') + '</h3>' + line(run14, unit, 'Time per job') + '</section>';
+    out += '<section><h3>What happened at the gate</h3><div class="split">' + [['Approved first time', first], ['Approved after a return', ret], ['Withdrawn', wd]].map(function (q) { return '<div><span>' + q[0] + '</span><i style="width:' + q[1] + '%"></i><b>' + q[1] + '%</b></div>'; }).join('') + '</div></section>';
     var days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], parts = K.night ? [1, 0.35, 0.18, 0.4] : [0.08, 0.95, 0.8, 0.25], best = 0, bt = '', cells = '';
     days.forEach(function (d, i) { cells += '<b>' + d + '</b>'; parts.forEach(function (p, j) { var v = clamp(p * (K.night ? 1 : i > 4 ? 0.12 : 1) * (0.72 + r() * 0.4), 0.05, 1); if (v > best) { best = v; bt = d + ' ' + ['night', 'morning', 'afternoon', 'evening'][j]; } cells += '<i style="opacity:' + v.toFixed(2) + '"></i>'; }); });
-    out += '<section><h3>When it works <small>Sample</small></h3><div class="heat" role="img" aria-label="Sample activity by day and part of day. Busiest: ' + bt + '."><b></b><b>Night</b><b>Morning</b><b>Afternoon</b><b>Evening</b>' + cells + '</div></section>';
+    out += '<section><h3>When it works</h3><div class="heat" role="img" aria-label="Sample activity by day and part of day. Busiest: ' + bt + '."><b></b><b>Night</b><b>Morning</b><b>Afternoon</b><b>Evening</b>' + cells + '</div></section>';
     return out;
   }
   function render(n) {
-    var a = byN[n], off = a.state === 'planned', q = queue[n] || [], i = A.indexOf(a); cur = a; file.classList.toggle('off', off && mode !== 'full');
+    var a = byN[n], q = queue[n] || [], i = A.indexOf(a); cur = a;
     var h = '<div class="head"><img src="' + B + 'm/p/' + n + '.webp" alt=""><div class="top"><span style="display:flex;gap:8px"><button type="button" class="icon" data-go="-1" aria-label="Previous: ' + esc(A[(i + 23) % 24].name) + '">Back</button><button type="button" class="icon" data-go="1" aria-label="Next: ' + esc(A[(i + 1) % 24].name) + '">Next</button></span><button type="button" class="icon" data-close>Close</button></div><div class="who"><h2 id="file-name">' + esc(a.name) + '</h2><p>' + esc(a.role) + '</p></div></div><div class="body">';
-    h += '<section><p class="state" data-s="' + a.state + '"><i></i>' + STATE[a.state] + '</p><p class="now">' + esc(a.doing) + '</p></section>';
-    h += '<section><h3>On record in the tracker</h3>' + (a.real.length ? '<ul class="plain">' + a.real.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Nothing approved yet.</p>') + '</section>';
-    if (off) h += '<section><h3>Figures</h3><p class="muted">None yet. This agent is not built, so there is nothing to count.</p></section>';
-    else {
-      h += metrics(a);
-      h += '<section><h3>In the queue <small>Sample</small></h3><ul class="plain" id="queue">' + a.jobs.slice(0, 3).concat(q).map(function (t, k) { return '<li>' + esc(t) + (k > 2 ? ' <span style="color:var(--mist)">queued by you, demo only</span>' : '') + '</li>'; }).join('') + '</ul></section>';
-      h += '<section><h3><label for="give">Give ' + esc(a.name) + ' a task</label></h3><form class="give"><input id="give" maxlength="90" autocomplete="off" placeholder="Type a task"><button class="btn light" type="submit">Queue</button></form><p class="muted" role="status" id="give-note">Demo only. Nothing is sent to the agent or written to the tracker.</p></section>';
-      var r = seed(n * 3 + 1); h += '<section><h3>Recently finished <small>Sample</small></h3><ul class="plain done">' + [0, 1, 2, 3].map(function (k) { return '<li>' + esc(a.jobs[(k + 1) % a.jobs.length]) + '<span>' + (r() < 0.82 ? 'Approved first time' : 'Approved after a return') + ', ' + when(k + 1).toLowerCase() + '</span></li>'; }).join('') + '</ul></section>';
-    }
+    h += '<section><p class="state" data-s="' + a.state + '"><i></i>' + STATE[a.state] + '<small>Sample data</small></p><p class="now">' + esc(a.doing) + '</p></section>';
+    h += metrics(a);
+    h += '<section><h3>In the queue</h3><ul class="plain" id="queue">' + a.jobs.slice(0, 3).concat(q).map(function (t, k) { return '<li>' + esc(t) + (k > 2 ? ' <span style="color:var(--mist)">queued by you, demo only</span>' : '') + '</li>'; }).join('') + '</ul></section>';
+    h += '<section><h3><label for="give">Give ' + esc(a.name) + ' a task</label></h3><form class="give"><input id="give" maxlength="90" autocomplete="off" placeholder="Type a task"><button class="btn light" type="submit">Queue</button></form><p class="muted" role="status" id="give-note">Demo only. Nothing is sent or saved.</p></section>';
+    var r = seed(n * 3 + 1); h += '<section><h3>Recently finished</h3><ul class="plain done">' + [0, 1, 2, 3].map(function (k) { return '<li>' + esc(a.jobs[(k + 1) % a.jobs.length]) + '<span>' + (r() < 0.82 ? 'Approved first time' : 'Approved after a return') + ', ' + when(k + 1).toLowerCase() + '</span></li>'; }).join('') + '</ul></section>';
     file.innerHTML = h + '</div>'; file.scrollTop = 0;
     $$('.ch', file).forEach(function (c) { var tip = $('.tip', c); $$('.hit', c).forEach(function (t) { t.addEventListener('pointerenter', function () { tip.textContent = t.dataset.t; tip.style.left = clamp(Number(t.dataset.x), 12, 88) + '%'; tip.classList.add('on'); $$('.bar', c).forEach(function (b) { b.classList.toggle('hot', b.dataset.i === t.dataset.i); }); }); }); c.addEventListener('pointerleave', function () { tip.classList.remove('on'); $$('.bar.hot', c).forEach(function (b) { b.classList.remove('hot'); }); }); });
   }
@@ -568,7 +499,6 @@
   /* ---------- menu marks the scene in view ---------- */
   var links = $$('.bar nav a'); if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (en) { en.forEach(function (x) { if (!x.isIntersecting) return; var id = x.target.id === 'opening' ? 'floor' : x.target.id; links.forEach(function (l) { if (l.getAttribute('href') === '#' + id) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }); }); }, { rootMargin: '-45% 0px -50% 0px' }); ['opening', 'run', 'cast', 'record', 'build'].forEach(function (id) { io.observe(doc.getElementById(id)); }); }
 
-  layout(); readScroll(); op.f = op.t; wakeLoop(); makeUnlit();
-  if (!lite && !op.phone) { if (doc.readyState === 'complete') setTimeout(loadFrames, 400); else window.addEventListener('load', function () { setTimeout(loadFrames, 400); }); }
-  window.NXFILM = { op: op, bd: bd, rail: rail, rail2: rail2, run: R, open: openFile, close: closeFile, mode: setMode };
+  lastY = window.pageYOffset; layout(); readScroll(); wakeLoop();
+  window.NXFILM = { op: op, bd: bd, rail: rail, rail2: rail2, run: R, open: openFile, close: closeFile };
 })();
