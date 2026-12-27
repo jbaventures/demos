@@ -1,7 +1,7 @@
 // The opening. Six loose marks lie on the page around the headline. One after another they slide into the full stop,
 // and it grows until it is the only thing left. Words, marks and ball are type and pictures, so they are sharp on every screen.
 // The canvas does only what is soft: the light on the page, and the shadow the ball throws on it.
-import { clamp, mix, step, easeInOut, TAU } from './math.js?fd32b649';
+import { clamp, mix, step, easeInOut, TAU } from './math.js?8f32392d';
 
 const VERT = `#version 300 es
 out vec2 u; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); u = vec2(p.x, 1. - p.y); gl_Position = vec4(p*2. - 1., 0., 1.); }`;
