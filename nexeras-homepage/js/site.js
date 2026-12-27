@@ -1,8 +1,8 @@
 // Nexeras showcase. The pages and how they slide: glide.js. The opening: hero.js. The four figures: rooms.js.
 // The website sketch: sketch.js. The CRM and ERP sample: system.js.
-import { glide } from './glide.js?8f32392d';
-import { sketch } from './sketch.js?8f32392d';
-import { system } from './system.js?8f32392d';
+import { glide } from './glide.js?04b278ea';
+import { sketch } from './sketch.js?04b278ea';
+import { system } from './system.js?04b278ea';
 
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, params = new URLSearchParams(location.search);
@@ -62,7 +62,7 @@ const put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 async function start3d() {
   try {
     const pic = async f => { const e = new Image(); e.src = f; e.alt = ''; e.draggable = false; await e.decode(); return e; };
-    const [{ Stage }, { Hero }, { Figures }, F, , shade, ...marks] = await Promise.all([import('./stage.js?8f32392d'), import('./hero.js?8f32392d'), import('./figures.js?8f32392d'), import('./rooms.js?8f32392d'), document.fonts.load('100px "Nx Display"', 'Loose ends'), pic('img/shade.webp'), ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].map(f => pic(`img/${f}.webp`))]); await document.fonts.ready;
+    const [{ Stage }, { Hero }, { Figures }, F, , shade, ...marks] = await Promise.all([import('./stage.js?04b278ea'), import('./hero.js?04b278ea'), import('./figures.js?04b278ea'), import('./rooms.js?04b278ea'), document.fonts.load('100px "Nx Display"', 'Loose ends'), pic('img/shade.webp'), ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].map(f => pic(`img/${f}.webp`))]); await document.fonts.ready;
     stage = new Stage($('#stage'), { keep: params.has('q') }); if (params.has('q')) { stage.maxDpr = +params.get('q'); stage.resize(); }
     hero = new Hero(stage, { host: $('#loose'), dot: $('#h-home .stop'), marks, shade }); const figs = new Figures(stage.gl, (v, f) => stage.program(v, f)), at = id => deck.ids.indexOf(id), find = new F.Find(figs), fix = new F.Fix(figs), keep = new F.Keep(figs), dial = new F.Dial(figs); three.make = { find, fix, keep, dial };
     rooms[at('home')] = opening;
