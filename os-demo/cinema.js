@@ -71,7 +71,7 @@
       }, flat);
     }
     r.want = function (g) {
-      if (g === r.to) return; r.to = g; r.busy = true; r.slide = false; var id = ++turn, go = function () { if (id === turn) fly(g, id); };
+      if (g === r.to) return; if (!r.v && !r.slide && r.k === g) { turn++; r.to = r.g = g; r.busy = false; wakeLoop(); return; } r.to = g; r.busy = true; r.slide = false; var id = ++turn, go = function () { if (id === turn) fly(g, id); };
       if (r.before && !r.v) r.before(g, go); else go(); wakeLoop();
     };
     r.clear = function () { r.v = null; off(r.inn); off(r.out); };
@@ -100,7 +100,7 @@
     [cam, cam2].forEach(function (c) { c.style.width = box.w + 'px'; c.style.height = box.h + 'px'; });
     if (upright.matches !== op.tall) cut(upright.matches);
     pan.style.overflowX = narrow() && op.landed ? 'auto' : 'hidden'; if (narrow() && !panned) pan.scrollLeft = seatX(op.under);
-    marks.classList.toggle('dots', box.w < 1080);
+    marks.classList.toggle('dots', box.w < 1080); bd.cut = stepsBox.offsetTop;
     fxSize(); place(); wakeLoop();
   }
   function place() {
@@ -121,7 +121,7 @@
   var rail = Rail(0), rail2 = Rail(1);
   function readScroll() {
     var r = opening.getBoundingClientRect(); op.p = clamp(-r.top / Math.max(1, r.height - vh), 0, 1); op.seen = r.bottom > 0;
-    var b = build.getBoundingClientRect(); bd.p = clamp(-b.top / Math.max(1, b.height - vh), 0, 1); bd.seen = b.top < vh * 1.4 && b.bottom > 0; bd.near = b.top < vh * 3;
+    var b = build.getBoundingClientRect(); bd.p = clamp(-b.top / Math.max(1, b.height - vh), 0, 1); bd.top = b.top; bd.seen = b.top < vh * 1.4 && b.bottom > 0; bd.near = b.top < vh * 3;
   }
   // where the picture sits on a screen narrower than it, over the tower (0) and over the office (1)
   function seatX(b) { return op.tall ? (b ? FLY.to : FLY.from) * box.w - vw / 2 : (box.w - vw) * lerp(0.62, 0.36, b); }
@@ -306,6 +306,9 @@
   function stepBuild(now, dt) {
     if (bd.near && !bd.asked) { makeLights(); film1(rail2.out).catch(function () {}); } if (!bd.seen) { pause(towerVid2); return false; }
     var t = ramp(bd.p, 0.02, 0.62) * 4, on = bd.p < 0.005 ? 0 : clamp(Math.floor(t), 0, 3), busy = false;
+    if (narrow()) { // on a phone all four stages stand on one screen and light up by themselves, one after the other
+      if (!bd.t0 && bd.top < vh * 0.45) bd.t0 = now; on = still ? 3 : bd.t0 ? clamp(Math.floor((now - bd.t0) / 750), 0, 3) : 0; busy = !!bd.t0 && on < 3;
+    }
     if (on !== bd.on) { bd.on = on; stepEls.forEach(function (li, i) { li.classList.toggle('on', i <= on); li.classList.toggle('past', i < on); }); bd.set.forEach(function (s) { s.wait = s.at <= on && s.a < 0.1 ? (s.i % 4) * 0.22 : 0; }); }
     bd.set.forEach(function (s) {
       var to = s.at <= on ? 1 : 0; if (s.wait > 0) { s.wait -= dt; busy = true; return; }
@@ -322,19 +325,30 @@
   }
 
   // the way back out to the city: the same film, the other way
+  rail2.before = function (g, go) { if (g || lite || !narrow() || !bd.side) go(); else bd.go = go; };
   function stepOut(dt) {
-    var side = 1 - soft(ramp(bd.p, 0.66, 0.74)), here = bd.p > 0.78 ? 0 : bd.p < 0.75 ? 1 : rail2.to;
+    var slim = narrow(), here = bd.p > (slim ? 0.62 : 0.78) ? 0 : bd.p < (slim ? 0.56 : 0.75) ? 1 : rail2.to;
     if (bd.first === undefined) { bd.first = 1; bd.under = here; rail2.set(here); } else rail2.want(here);
     var busy = rail2.step(dt), k = rail2.k; if (rail2.v && performance.now() - rail2.since > 300) bd.under = rail2.g;
     if (rail2.slide) { if (!bd.sliding) { bd.sliding = true; rail2.clear(); } bd.under = k > 0.5 ? 1 : 0; cam2.style.opacity = soft(Math.abs(k - 0.5) * 2).toFixed(3); }
     if (!rail2.busy) { bd.under = rail2.to; if (bd.sliding) { bd.sliding = false; cam2.style.opacity = ''; } if (bd.film) { bd.film = false; rail2.clear(); } } else bd.film = true;
-    stepsBox.style.opacity = side.toFixed(3); stepsBox.style.visibility = side < 0.02 ? 'hidden' : 'visible'; veil2.style.opacity = side.toFixed(3);
+    var side = 1 - soft(ramp(bd.p, 0.66, 0.74)), words = side;
+    if (slim) { // the stages step aside by themselves, the office grows to the full screen, and only then the camera leaves
+      var to = rail2.to === 1 && !rail2.busy ? 1 : 0; bd.side = bd.side === undefined || still ? to : clamp(bd.side + clamp(to - bd.side, -dt / 0.8, dt / 0.9), 0, 1);
+      if (bd.go && bd.side <= 0) { var go = bd.go; bd.go = null; go(); } side = soft(bd.side); words = ramp(bd.side, 0.45, 1); busy = busy || bd.side !== to;
+    }
+    stepsBox.style.opacity = words.toFixed(3); stepsBox.style.visibility = words < 0.02 ? 'hidden' : 'visible'; veil2.style.opacity = (slim ? clamp(side * 12, 0, 1) : side).toFixed(3);
     towerStill2.style.visibility = bd.under ? 'hidden' : 'visible'; if (!bd.under && !rail2.busy && !doc.hidden && !held) play(towerVid2); else { pause(towerVid2); towerVid2.classList.remove('on'); }
     var fin = ramp(k, 0.2, 0.03); end.style.opacity = fin.toFixed(3); end.style.visibility = fin < 0.02 ? 'hidden' : 'visible'; end.style.translate = still ? '' : '0 ' + ((1 - fin) * 30).toFixed(1) + 'px';
     veil3.style.opacity = soft(ramp(k, 0.42, 0)).toFixed(3);
-    var x, y = -(box.h - vh) * 0.5 - (narrow() ? side * vh * 0.16 : 0);
-    if (op.tall) x = vw / 2 - (bd.under ? lerp(FLY.to, 0.5, side) : FLY.from) * box.w; else x = -(box.w - vw) * lerp(narrow() ? 0.62 : 0.3, 0.5, soft(k)) + (narrow() ? 0 : side * vw * 0.16);
-    cam2.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    var z = 1, x, y = -(box.h - vh) * 0.5;
+    if (op.tall) x = vw / 2 - (bd.under ? FLY.to : FLY.from) * box.w; else x = -(box.w - vw) * lerp(slim ? 0.62 : 0.3, 0.5, soft(k)) + (slim ? 0 : side * vw * 0.16);
+    if (slim && side > 0) { // the whole floor, small, above the four stages
+      var room = Math.max(110, bd.cut - 24), s = Math.max(vw / box.w, room / box.h); z = lerp(1, s, side);
+      x = lerp(x, clamp(vw / 2 - 0.54 * box.w * s, vw - box.w * s, 0), side); y = lerp(y, 40 + (room - box.h * s) / 2, side);
+      veil2.style.setProperty('--cut', lerp(Math.max(vh - y - box.h * z, 0) + 16, vh - bd.cut, ramp(side, 0.7, 1)).toFixed(1) + 'px'); // the dark below follows the lower edge of the picture
+    }
+    cam2.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + z.toFixed(4) + ')';
     return busy;
   }
 
@@ -499,6 +513,6 @@
   /* ---------- menu marks the scene in view ---------- */
   var links = $$('.bar nav a'); if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (en) { en.forEach(function (x) { if (!x.isIntersecting) return; var id = x.target.id === 'opening' ? 'floor' : x.target.id; links.forEach(function (l) { if (l.getAttribute('href') === '#' + id) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }); }); }, { rootMargin: '-45% 0px -50% 0px' }); ['opening', 'run', 'cast', 'record', 'build'].forEach(function (id) { io.observe(doc.getElementById(id)); }); }
 
-  lastY = window.pageYOffset; layout(); readScroll(); wakeLoop();
+  lastY = window.pageYOffset; layout(); readScroll(); wakeLoop(); if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(layout);
   window.NXFILM = { op: op, bd: bd, rail: rail, rail2: rail2, run: R, open: openFile, close: closeFile };
 })();
