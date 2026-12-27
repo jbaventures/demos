@@ -1,8 +1,8 @@
 // Nexeras showcase. The pages and how they slide: glide.js. The opening: hero.js. The four figures: rooms.js.
 // The website sketch: sketch.js. The CRM and ERP sample: system.js.
-import { glide } from './glide.js?04b278ea';
-import { sketch } from './sketch.js?04b278ea';
-import { system } from './system.js?04b278ea';
+import { glide } from './glide.js?3f2c882d';
+import { sketch } from './sketch.js?3f2c882d';
+import { system } from './system.js?3f2c882d';
 
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, params = new URLSearchParams(location.search);
@@ -62,7 +62,7 @@ const put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 async function start3d() {
   try {
     const pic = async f => { const e = new Image(); e.src = f; e.alt = ''; e.draggable = false; await e.decode(); return e; };
-    const [{ Stage }, { Hero }, { Figures }, F, , shade, ...marks] = await Promise.all([import('./stage.js?04b278ea'), import('./hero.js?04b278ea'), import('./figures.js?04b278ea'), import('./rooms.js?04b278ea'), document.fonts.load('100px "Nx Display"', 'Loose ends'), pic('img/shade.webp'), ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].map(f => pic(`img/${f}.webp`))]); await document.fonts.ready;
+    const [{ Stage }, { Hero }, { Figures }, F, , shade, ...marks] = await Promise.all([import('./stage.js?3f2c882d'), import('./hero.js?3f2c882d'), import('./figures.js?3f2c882d'), import('./rooms.js?3f2c882d'), document.fonts.load('100px "Nx Display"', 'Loose ends'), pic('img/shade.webp'), ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].map(f => pic(`img/${f}.webp`))]); await document.fonts.ready;
     stage = new Stage($('#stage'), { keep: params.has('q') }); if (params.has('q')) { stage.maxDpr = +params.get('q'); stage.resize(); }
     hero = new Hero(stage, { host: $('#loose'), dot: $('#h-home .stop'), marks, shade }); const figs = new Figures(stage.gl, (v, f) => stage.program(v, f)), at = id => deck.ids.indexOf(id), find = new F.Find(figs), fix = new F.Fix(figs), keep = new F.Keep(figs), dial = new F.Dial(figs); three.make = { find, fix, keep, dial };
     rooms[at('home')] = opening;
@@ -120,12 +120,12 @@ addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; th
   const a = $('#peek'), box = $('#agents'), here = () => deck.ids[deck.cur] === 'agents'; let film, on = false; if (calm) return;
   const load = () => { if (film || navigator.connection?.saveData) return; film = document.createElement('video'); film.muted = film.playsInline = true; film.preload = 'auto'; film.src = 'img/office.mp4'; film.addEventListener('playing', () => a.classList.toggle('near', on)); $('.pic', a).append(film); };
   const fly = () => { on = true; load(); if (film) { film.currentTime = 0; film.play().catch(() => {}); } }, back = () => { on = false; a.classList.remove('near'); };
+  const soon = () => setTimeout(() => { if (here()) load(); }, 2500); box.addEventListener('arrive', soon); if (here()) soon(); // the film is ready before it is wanted
   if (matchMedia('(hover:hover)').matches) {
     a.addEventListener('pointerenter', fly); a.addEventListener('pointerleave', back); a.addEventListener('focus', () => { if (a.matches(':focus-visible')) fly(); }); a.addEventListener('blur', back);
-    const soon = () => setTimeout(() => { if (here()) load(); }, 2500); box.addEventListener('arrive', soon); if (here()) soon();
   } else { // fingers do not point: there it flies once, when it has come into view
-    let since, wait_; const watch = () => { since = performance.now(); seen.observe(a); }, seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); wait_ = setTimeout(fly, Math.max(0, 3700 + since - performance.now())); } }, { threshold: .8 }); // not before the agent has finished
-    box.addEventListener('arrive', watch); box.addEventListener('away', () => { seen.disconnect(); clearTimeout(wait_); back(); }); if (here()) watch();
+    let since, timer; const watch = () => { since = performance.now(); seen.observe(a); }, seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); timer = setTimeout(fly, Math.max(0, 3700 + since - performance.now())); } }, { threshold: .8 }); // not before the agent has finished
+    box.addEventListener('arrive', watch); box.addEventListener('away', () => { seen.disconnect(); clearTimeout(timer); back(); }); if (here()) watch();
   }
 })();
 

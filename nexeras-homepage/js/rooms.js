@@ -1,7 +1,7 @@
 // The four figures. Find it: a field of dots, one of them is the trouble. Fix it: a crooked chain of steps pulled straight.
 // Keep it fixed: a block that puts itself back. Twenty minutes: the hour, with your next twenty marked.
-import { clamp, mix, step, easeInOut, TAU } from './math.js?04b278ea';
-import { PAPER, INK } from './figures.js?04b278ea';
+import { clamp, mix, step, easeInOut, TAU } from './math.js?3f2c882d';
+import { PAPER, INK } from './figures.js?3f2c882d';
 
 const LIGHT = [-.62, .78, -.10];
 
