@@ -91,7 +91,6 @@ html[lang=mk] .pan h1{font-size:min(11vw,25.5vh,215px)}html[lang=mk] .pan h2{fon
 
 .mb{display:block}dialog .mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}dialog a{font-size:clamp(40px,6vw,84px)}dialog a[aria-current]{text-decoration:underline;text-decoration-thickness:5px}nav.main a[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
 nav.main a,.bar .btn,.mb{white-space:nowrap}.mark{flex:none}@media(max-width:1280px){nav.main{display:none}}@media(max-width:1520px){html[lang=mk] nav.main{display:none}}
-@media(min-width:801px) and (max-height:790px){.stage{min-height:480px}html[lang] .pan.hero h1{font-size:min(11vw,17.5vh)}.pan.hero{padding-top:80px;padding-bottom:112px}.pan.hero .lead{margin:12px 0 14px;font-size:19px}.ribbon{min-height:88px;padding:10px var(--pad)}.pan h2{font-size:min(9vw,25vh)!important}}
 .more{margin-top:36px}.sub .sub,.sub{max-width:70ch}h1,h2{min-width:0}.tz>*,.jg>*,.dg>*{min-width:0}body.sub{max-width:none;font-size:18px;color:var(--ink);margin:0}
 .ph{background:var(--blue);color:#fff;padding:clamp(130px,16vw,230px) var(--pad) clamp(36px,4.5vw,72px)}.ph h1{font-size:clamp(70px,15.5vw,290px);line-height:.9}.ph p{font-size:clamp(20px,2vw,30px);margin-top:22px;max-width:32em;line-height:1.35}
 html[lang=mk] .ph h1{font-size:clamp(46px,11.5vw,220px)}html[lang=en] .ph h1{font-size:clamp(54px,12.5vw,240px)}
@@ -110,3 +109,15 @@ html[lang=mk] .ph h1{font-size:clamp(46px,11.5vw,220px)}html[lang=en] .ph h1{fon
 .jn .join{padding-top:clamp(130px,13vw,210px)}.fg h3.g{margin-top:24px}.map{height:740px}.jg h2,.jg h1{line-height:1}.pick p a{display:inline-block;padding:8px 0}@media(max-width:800px){.map{height:auto}}
 @media(max-width:800px){.list a{grid-template-columns:auto 1fr;gap:4px 16px}.list strong{grid-column:1/-1}.tl li,.yr,.off{grid-template-columns:1fr;gap:10px}.fg{grid-template-columns:1fr 1fr}.dl small{white-space:normal;text-align:right}}
 @media(max-width:380px){.fg{grid-template-columns:1fr}.ph h1{font-size:62px}html[lang=mk] .ph h1{font-size:42px}html[lang=en] .ph h1{font-size:48px}.sub .s>h2{font-size:44px}}
+
+:root{--sh:32px}html{scroll-padding-top:calc(var(--sh) + 72px)}html:has(body.home){scroll-padding-top:var(--sh)}
+.demo{position:sticky;top:0;z-index:41}header{top:var(--sh)}.stage{top:var(--sh);height:calc(100vh - var(--sh));height:calc(100svh - var(--sh));min-height:440px}.story{height:400vh}
+@media(min-width:801px){
+html[lang] .pan.hero h1{font-size:min(9.4vw,18svh,190px)}html[lang=mk] .pan.hero h1{font-size:min(7.9vw,17svh,165px)}
+.pan h2{font-size:min(8.6vw,19svh,165px)!important}html[lang=mk] .pan h2{font-size:min(6.9vw,17svh,135px)!important}html[lang=en] .pan h2{font-size:min(7.4vw,18svh,145px)!important}
+.pan h3{font-size:clamp(28px,2.7vw,46px)}.pan p{font-size:19px}.pan{padding-top:72px}.pan>*{max-width:min(44vw,620px)}
+.pan.hero{padding-top:84px;padding-bottom:110px}.pan.hero .lead{font-size:clamp(18px,1.45vw,22px);margin:18px 0 20px}.ribbon{min-height:88px;padding:12px var(--pad)}.ribbon strong{font-size:clamp(23px,2.2vw,36px)}
+.home .s{min-height:calc(100svh - var(--sh));display:flex;flex-direction:column;justify-content:center;padding-top:100px;padding-bottom:36px}
+.home .s>*{width:100%}.home .s>h2{font-size:min(6.6vw,12svh,116px);line-height:1;margin-bottom:24px}.home .s>.more{width:auto;align-self:flex-start;margin-top:20px}.home .s>.sub{margin-top:18px}
+.home .lead1{min-height:min(44svh,440px);padding:clamp(22px,2.2vw,36px)}.home .lead1 h3{font-size:min(5vw,9.4svh,88px)}.home .nl a{padding:12px 0 18px}.home .nl h3{font-size:min(2.5vw,4.6svh,42px);margin:4px 0}
+.home .ldr h3{font-size:min(11vw,21svh,210px);line-height:.88}.home .rows a{padding:13px 0;font-size:min(2.4vw,4.4svh,38px)}.home .tz h2{font-size:min(8vw,15svh,140px)}.home .jg h2{font-size:min(9vw,17svh,160px)}.home footer{padding-top:100px;min-height:calc(100svh - var(--sh))}.home footer .big{font-size:min(9.4vw,17svh,190px);margin-top:28px}.home footer .l{margin-top:14px}.home .fg a{min-height:36px}.home .fg p,.home .fg li span{padding:4px 0}.home .fg h3.g{margin-top:12px}}
