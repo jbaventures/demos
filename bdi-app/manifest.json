@@ -1,0 +1,1 @@
+{"name": "BDI demo", "short_name": "BDI demo", "start_url": "./", "display": "standalone", "background_color": "#0b1338", "theme_color": "#0b1026", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
