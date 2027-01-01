@@ -1,0 +1,9 @@
+const PL={"Bërvenicë": "/arkin-jahiji/", "Butel": "/muharrem-asani/", "Çair": "/bujar-osmani-2/", "Dibër": "/butrint-sela/", "Gostivar": "/valdet-xhaferi", "Karposh": "/hamza-jashari-kryetar-i-deges-se-karposhit/", "Likovë": "/avni-saliji/", "Saraj": "/iljas-veseli/", "Strugë": "/faton-pollozhani/", "Tearcë": "/bujar-jakupi/", "Tetovë": "/bajram-rexhepi-2/"};
+/* branches */
+const star='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l3.5 8.6 9.3.7-7.1 6 2.2 9L16 22.4 8.1 27.3l2.2-9-7.1-6 9.3-.7z"/></svg>';
+function pos(){if(!mq.matches)return{P:B.map(b=>[b[4],b[5]]),R:[[34,2.5],[56,2.5],[16,68.5],[78,2.5]]};const H=730,c=[0,0,0,0],X=[5,54,5,54],Y=[20,20,500,500];return{P:B.map(b=>[X[b[6]],(Y[b[6]]+30+c[b[6]]++*46)/H*100]),R:X.map((x,i)=>[x-2,(Y[i]-6)/H*100])}}
+function draw(){const{P,R}=pos();$("#net").innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+[0,1,2,3].map(k=>`<polyline points="${P.filter((_,i)=>B[i][6]==k).map(p=>p.join()).join(" ")}"/>`).join("")+"</svg>"+R.map((r,i)=>`<span class="reg" style="left:calc(${r[0]}% - 8px);top:${r[1]}%">${T[L].r[i]}</span>`).join("")+B.map((b,i)=>`<button class="stop" type="button" data-i="${i}" aria-pressed="${i==cur}" style="left:${P[i][0]}%;top:${P[i][1]}%">${star}<span>${nm(b)}</span></button>`).join("")}
+function choose(i){cur=+i;$$(".stop").forEach(e=>e.setAttribute("aria-pressed",e.dataset.i==cur));$("#bn").textContent=nm(B[cur]);const u=PL[B[cur][0]];$("#bp").innerHTML=T[L].pres+": "+(u?`<a href="https://bdi.mk${u}">${B[cur][3]}</a>`:B[cur][3]);$$(".bs").forEach(s=>s.value=cur)}
+$("#net").onclick=e=>{const b=e.target.closest(".stop");b&&choose(b.dataset.i)};$$(".bs").forEach(s=>s.onchange=()=>choose(s.value));mq.addEventListener("change",draw);
+$("#bj").onclick=e=>{e.preventDefault();$("#join").scrollIntoView();$("#fb").value=cur;check("fb")};
+document.addEventListener("lang",()=>{draw();choose(cur)});draw();choose(cur);
