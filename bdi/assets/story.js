@@ -15,8 +15,8 @@ gl.linkProgram(p);if(gl.getProgramParameter(p,gl.LINK_STATUS)){gl.useProgram(p);
 if(!U)cg.remove();
 let F=[];
 function forms(){const mob=W<=800,cx=mob?W*.5:W*.73,sm=mob&&H<740,cy=mob?H*(sm?.285:.31):H*.5,S=mob?Math.min(W*.84,H*.36):Math.min(W*.38,H*.58),N=23;
-const hx=mob?W*.48:W*.74,hy=mob?H*(sm?.225:.35):H*.45,hr=mob?Math.min(W*.42,H*.22):Math.min(W*.19,H*.28);
-const a=[...Array(N)].map((_,i)=>{const u=i/(N-1),an=mob?-Math.PI*.98+u*Math.PI*.96:-Math.PI*.7+u*Math.PI*1.12;return[hx+Math.cos(an)*hr*(1+.1*u),hy+Math.sin(an)*(sm?H*.09:hr)*(1+.1*u),(mob?8:10)+(mob?9:14)*u]});
+const hx=mob?W*.48:W*.705,hy=mob?H*(sm?.225:.35):H*(H<700?.5:.492),hr=mob?Math.min(W*.42,H*.22):Math.min(W*.235,H<700?H*.32:H*.358);
+const a=[...Array(N)].map((_,i)=>{const u=i/(N-1),an=mob?-Math.PI*.98+u*Math.PI*.96:-Math.PI*.94+u*Math.PI*1.26;return[hx+Math.cos(an)*hr*(1+.1*u),hy+Math.sin(an)*(sm?H*.09:hr)*(1+.1*u),(mob?8:Math.min(W*.0085,H*.0165))+(mob?9:Math.min(W*.0125,H*.024))*u]});
 const b=B.map(q=>[cx+(q[4]-47)/100*S*1.15,cy+(q[5]-52)/100*S*1.12,S*.03]);
 const c=[];[[5,.2],[8,.34],[10,.48]].forEach(([n,rr])=>{for(let j=0;j<n;j++){const an=Math.PI+j/(n-1)*Math.PI;const z=mob?1.02:.84;c.push([(mob?cx:W*.785)+Math.cos(an)*S*rr*z,cy+S*.2+Math.sin(an)*S*rr*z,S*.034])}});
 const d=[...Array(N)].map((_,i)=>[cx,cy,S*.036,-Math.PI/2+i/N*Math.PI*2,S*.45]);F=[a,b,c,d]}
